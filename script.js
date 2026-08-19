@@ -4120,7 +4120,43 @@ document.addEventListener('DOMContentLoaded', () => {
             return `${window.location.origin}/send-discord?webhook=${encodedWebhook}`;
         }
 
-        return `http://127.0.0.1:3867/send-discord?webhook=${encodedWebhook}`;
+        return webhookUrl;
+    }
+
+    function isDiscordWebhookUrl(value) {
+        return /^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+/i.test(value || '');
+    }
+
+    async function sendDiscordFormData(webhookUrl, formData, signal) {
+        if (!isDiscordWebhookUrl(webhookUrl)) {
+            throw new Error('Saved webhook URL is not a Discord webhook URL.');
+        }
+
+        const targetUrl = getDiscordSendUrl(webhookUrl);
+        const isDirectDiscordSend = targetUrl === webhookUrl;
+        const requestOptions = {
+            method: 'POST',
+            body: formData
+        };
+
+        if (signal) {
+            requestOptions.signal = signal;
+        }
+
+        if (isDirectDiscordSend) {
+            requestOptions.mode = 'no-cors';
+            await fetch(targetUrl, requestOptions);
+            return { ok: true, direct: true };
+        }
+
+        const response = await fetch(targetUrl, requestOptions);
+        const result = await response.json().catch(() => ({}));
+
+        if (!response.ok || result.ok === false) {
+            throw new Error(result.details || result.error || `Send helper returned ${response.status}.`);
+        }
+
+        return result;
     }
 
     async function testSelectedDiscordWebhook() {
@@ -4146,15 +4182,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 content: `Syncventory webhook test for ${selectedStore}.\n\nThis is only a connection check. No action is needed.`
             }));
 
-            const response = await fetch(getDiscordSendUrl(webhookUrl), {
-                method: 'POST',
-                body: formData
-            });
-            const result = await response.json().catch(() => ({}));
-
-            if (!response.ok || result.ok === false) {
-                throw new Error(result.details || result.error || `Send helper returned ${response.status}.`);
-            }
+            await sendDiscordFormData(webhookUrl, formData);
 
             showNotice(`Test message sent to ${selectedStore}.`);
         } catch (error) {
@@ -4203,15 +4231,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 formData.append('payload_json', JSON.stringify({
                     content: `${target.store},\n\nOrders are ready for pickup at ${selectedPickup}. Please coordinate pickup timing and receive the order in the system once it arrives at your store.`
                 }));
-                const response = await fetch(getDiscordSendUrl(target.webhookUrl), {
-                    method: 'POST',
-                    body: formData
-                });
-                const result = await response.json().catch(() => ({}));
-
-                if (!response.ok || result.ok === false) {
-                    throw new Error(result.details || result.error || `Send helper returned ${response.status}.`);
-                }
+                await sendDiscordFormData(target.webhookUrl, formData);
             } catch (error) {
                 console.error(error);
                 failedTargets.push(target.store);
@@ -4847,16 +4867,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     targetFormData.append(`files[${index}]`, attachment.blob, attachment.name);
                 });
 
-                const response = await fetch(getDiscordSendUrl(targetWebhookUrl), {
-                    method: 'POST',
-                    body: targetFormData,
-                    signal: controller.signal
-                });
-                const result = await response.json().catch(() => ({}));
-
-                if (!response.ok || result.ok === false) {
-                    throw new Error(result.details || result.error || `Send helper returned ${response.status}.`);
-                }
+                await sendDiscordFormData(targetWebhookUrl, targetFormData, controller.signal);
             };
 
             if (isOrderHelperReport) {

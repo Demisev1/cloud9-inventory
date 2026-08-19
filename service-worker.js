@@ -1,4 +1,4 @@
-const CACHE_NAME = 'syncventory-v1.31p-ipad-app';
+const CACHE_NAME = 'syncventory-v1.31d-direct-discord';
 const APP_SHELL = [
     './',
     './index.html',
