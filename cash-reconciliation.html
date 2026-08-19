@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#6d2fa0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Syncventory">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Cash Reconciliation | Syncventory</title>
+    <link rel="icon" href="Syncventory.ico">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="cash-reconciliation.css?v=20260730-v1.30c-single-store-cash">
+</head>
+<body>
+<main id="app" class="app">
+    <header class="topbar">
+        <a class="back-link" href="index.html">← Syncventory</a>
+        <div>
+            <p class="eyebrow">Cash control</p>
+            <h1>Drawer Reconciliation</h1>
+        </div>
+        <button id="guideBtn" class="ghost guide-button" type="button">How to Use</button>
+        <button id="exportBtn" class="ghost" type="button" hidden>Export report</button>
+    </header>
+
+    <section class="hero">
+        <div>
+            <p class="eyebrow">Daily cash check</p>
+            <h2>See what’s short, over, or right on target.</h2>
+            <p>Drop an employee shift CSV anywhere. Open shifts are excluded from totals.</p>
+        </div>
+        <label id="dropArea" class="drop-area">
+            <span class="drop-icon">↑</span>
+            <span><strong id="fileName">Drop shift CSV here</strong><small id="fileMeta">or click to choose a file</small></span>
+            <input id="fileInput" type="file" accept=".csv,text/csv" hidden>
+        </label>
+    </section>
+
+    <p id="fileError" class="file-error"></p>
+
+    <section id="emptyState" class="empty-state">
+        <div>$</div>
+        <h3>Your cash totals will appear here</h3>
+        <p>The CSV needs Cash expected and Closing amount columns.</p>
+    </section>
+
+    <div id="dashboard" hidden>
+        <section class="summary-grid">
+            <article><span>Cash expected</span><strong id="totalExpected">$0.00</strong><small id="completedCount">0 completed shifts</small></article>
+            <article><span>Closing amount</span><strong id="totalClosing">$0.00</strong><small>Counted at close</small></article>
+            <article class="short"><span>Total short</span><strong id="totalShort">$0.00</strong><small id="shortCount">0 short shifts</small></article>
+            <article class="over"><span>Total over</span><strong id="totalOver">$0.00</strong><small id="overCount">0 over shifts</small></article>
+            <article id="netCard" class="net"><span>Net variance</span><strong id="totalNet">$0.00</strong><small>Closing minus expected</small></article>
+        </section>
+
+        <section class="report-card">
+            <div class="filters">
+                <label><span>Store</span><select id="storeFilter"><option value="all">All stores</option></select></label>
+                <label><span>From</span><input id="dateFrom" type="date"></label>
+                <label><span>To</span><input id="dateTo" type="date"></label>
+                <label class="search"><span>Search</span><input id="searchInput" type="search" placeholder="ID, person, date, or location"></label>
+                <label><span>Status</span>
+                    <select id="statusFilter">
+                        <option value="all">All statuses</option>
+                        <option value="short">Short only</option>
+                        <option value="over">Over only</option>
+                        <option value="even">Even only</option>
+                    </select>
+                </label>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Shift</th><th>Location</th><th>Opened / Closed by</th><th>Cash expected</th><th>Closing amount</th><th>Short / Over</th><th>Status</th></tr></thead>
+                    <tbody id="reportBody"></tbody>
+                </table>
+                <p id="noResults" class="no-results" hidden>No shifts match these filters.</p>
+            </div>
+        </section>
+    </div>
+    <footer>Syncventory™ · Cash variance = closing amount − cash expected</footer>
+</main>
+
+<div id="dropOverlay" class="drop-overlay" hidden><div><strong>Drop CSV to analyze</strong><small>Release the file anywhere</small></div></div>
+
+<div id="guideModal" class="guide-overlay" hidden>
+    <section class="guide-dialog" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+        <button id="guideCloseBtn" class="guide-close" type="button" aria-label="Close guide">×</button>
+        <p class="eyebrow">Report setup guide</p>
+        <h2 id="guideTitle">Create Your Shift Report</h2>
+        <p class="guide-intro">Use these settings when preparing the CSV for Cash Reconciliation.</p>
+        <ol class="guide-steps">
+            <li>
+                <span>1</span>
+                <div><strong>Open Reports</strong><small>Go to <b>Time Management</b>, then select <b>Shift Reports</b>.</small></div>
+            </li>
+            <li>
+                <span>2</span>
+                <div><strong>Choose the report type</strong><small>Set <b>Report type</b> to <b>Shift</b>.</small></div>
+            </li>
+            <li>
+                <span>3</span>
+                <div><strong>Include every location</strong><small>Set <b>Location</b> to <b>All</b>.</small></div>
+            </li>
+            <li>
+                <span>4</span>
+                <div><strong>Select a monthly period</strong><small>Set <b>Period type</b> to <b>Month</b>.</small></div>
+            </li>
+            <li>
+                <span>5</span>
+                <div><strong>Choose your month</strong><small>Under <b>Period</b>, select the month you want to review.</small></div>
+            </li>
+            <li>
+                <span>6</span>
+                <div><strong>Export and upload</strong><small>Export the report as a CSV, then drop it anywhere on this page.</small></div>
+            </li>
+        </ol>
+        <button id="guideDoneBtn" class="guide-done" type="button">Got it</button>
+    </section>
+</div>
+<script src="cash-reconciliation.js?v=20260730-v1.30c-single-store-cash"></script>
+</body>
+</html>

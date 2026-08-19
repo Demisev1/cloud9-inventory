@@ -1,61 +1,678 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cloud 9 Vapes Inventory Manager – v1.11.0</title>
-  <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#6d2fa0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Syncventory">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Syncventory</title>
+    <link rel="icon" href="Syncventory.ico">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="styles.css?v=20260731-v1.31u-uline-orders">
 </head>
 <body>
-  <div class="container">
-    <h1>Cloud 9 Vapes Inventory Manager</h1>
+<div class="app">
+    <header class="app-header">
+        <button id="menuToggle" class="menu-toggle icon-menu no-print" type="button" aria-label="Open report menu" aria-expanded="false">
+            <img src="Syncventory.ico" alt="" aria-hidden="true">
+        </button>
+        <div class="title-block">
+            <p class="eyebrow">Syncventory</p>
+            <h1 id="mainTitle">Inventory Reporting Tool</h1>
+            <h2 id="reportTitle">No file loaded</h2>
+            <p id="reportMeta"></p>
+        </div>
+    </header>
 
-    <div class="card controls">
-      <button id="themeToggle">🌓 Switch Theme</button>
-      <input type="text" id="searchInput" placeholder="Search..." autofocus>
-      <select id="categoryFilter">
-        <option value="">Filter by Category</option>
-      </select>
+    <div id="sideOverlay" class="side-overlay no-print" hidden></div>
+    <aside id="sideMenu" class="side-menu no-print" aria-hidden="true">
+        <div class="side-menu-header">
+            <div>
+                <p class="eyebrow">Syncventory</p>
+                <h2>Inventory Tools</h2>
+            </div>
+            <button id="menuClose" class="menu-close" type="button" aria-label="Close report menu">×</button>
+        </div>
+        <nav class="side-nav" aria-label="Syncventory">
+            <button class="mode-btn active" id="negativeModeBtn" type="button" data-mode="negative">
+                <span>Negative Report</span>
+                <small>Only items below zero</small>
+            </button>
+            <button class="mode-btn" id="allModeBtn" type="button" data-mode="allByCategory">
+                <span>Full Inventory Report</span>
+                <small>Browse Full Inventory</small>
+            </button>
+            <button class="mode-btn" id="orderModeBtn" type="button" data-mode="orderHelper">
+                <span>Order Helper</span>
+                <small>Build suggested orders</small>
+            </button>
+            <button class="mode-btn" id="warehouseOrderModeBtn" type="button" data-mode="warehouseOrder">
+                <span>Warehouse Ordering</span>
+                <small>Build store replenishment</small>
+            </button>
+            <button class="mode-btn" id="ulineOrderModeBtn" type="button" data-mode="ulineOrder">
+                <span>Uline Orders</span>
+                <small>Build supply checklist</small>
+            </button>
+            <a class="mode-btn mode-link" href="cash-reconciliation.html">
+                <span>Cash Reconciliation</span>
+                <small>Review drawer shortages and overages</small>
+            </a>
+        </nav>
+        <section class="store-manager">
+            <p class="eyebrow">Stores</p>
+            <p class="discord-help">Add or remove stores shown as report buttons and Discord options.</p>
+            <label for="storeManagerInput">Store name</label>
+            <div class="store-manager-row">
+                <input id="storeManagerInput" class="store-manager-input" type="text" placeholder="New store">
+                <button id="addStoreBtn" type="button">Add</button>
+            </div>
+            <div id="storeManagerList" class="store-manager-list"></div>
+        </section>
+        <section class="theme-settings">
+            <div>
+                <p class="eyebrow">Theme</p>
+                <p class="discord-help">Switch between light and dark mode.</p>
+            </div>
+            <label class="theme-switch" for="themeToggle">
+                <input id="themeToggle" type="checkbox">
+                <span class="theme-slider" aria-hidden="true"></span>
+                <span id="themeToggleText">Light mode</span>
+            </label>
+        </section>
+        <section class="discord-settings">
+            <p class="eyebrow">Discord channels</p>
+            <p class="discord-help">Pick a store, paste its channel webhook URL, then save.</p>
+            <label for="discordStoreSelect">Store</label>
+            <select id="discordStoreSelect" class="discord-select"></select>
+            <label for="discordWebhookInput">Webhook URL</label>
+            <input id="discordWebhookInput" class="webhook-input" type="password" placeholder="Discord webhook URL">
+            <p id="discordStoreStatus" class="discord-store-status"></p>
+            <button id="saveDiscordBtn" class="secondary" type="button">Save Discord URL</button>
+            <button id="testDiscordBtn" class="secondary" type="button">Test Webhook</button>
+            <span class="discord-label">Notify stores</span>
+            <div id="notifyStoreSelect" class="notify-store-list" role="group" aria-label="Notify stores"></div>
+            <button id="notifyPickupBtn" class="secondary" type="button">Notify Pickup Ready</button>
+        </section>
+        <section class="server-tools">
+            <p class="eyebrow">Local helper</p>
+            <p class="discord-help">Check or restart the local helper used for Discord sends.</p>
+            <div class="server-tool-actions">
+                <button id="checkServerBtn" class="secondary" type="button">Check Helper</button>
+                <button id="restartServerBtn" class="secondary" type="button">Restart Helper</button>
+            </div>
+            <p id="serverStatusText" class="server-status-text">Not checked yet.</p>
+        </section>
+        <section class="settings-backup">
+            <p class="eyebrow">Settings backup</p>
+            <p class="discord-help">Download or upload stores, Discord URLs, theme, and saved helper work.</p>
+            <div class="settings-backup-actions">
+                <button id="exportSettingsBtn" class="secondary" type="button">Download Settings Backup</button>
+                <button id="importSettingsBtn" class="secondary" type="button">Upload Settings Backup</button>
+            </div>
+            <input id="importSettingsInput" type="file" accept=".json,application/json" hidden>
+            <p id="settingsBackupStatus" class="settings-backup-status"></p>
+        </section>
+    </aside>
+
+    <header class="print-header">
+        <h1 id="printReportTitle">Negative Report</h1>
+        <p id="printStoreName"></p>
+        <p id="printGeneratedDate"></p>
+    </header>
+
+    <section class="controls no-print">
+        <div class="report-control-row report-control-main">
+            <div class="field store-field">
+                <input type="hidden" id="storeName">
+                <div class="store-shortcuts" aria-label="Store shortcuts">
+                    <button class="store-btn" type="button" data-store="Tillmans">Tillmans</button>
+                    <button class="store-btn" type="button" data-store="Semmes">Semmes</button>
+                    <button class="store-btn" type="button" data-store="Airport">Airport</button>
+                    <button class="store-btn" type="button" data-store="Saraland">Saraland</button>
+                    <button class="store-btn" type="button" data-store="Daphne">Daphne</button>
+                    <button class="store-btn" type="button" data-store="Dville">Dville</button>
+                    <button class="store-btn" type="button" data-store="Hillcrest">Hillcrest</button>
+                    <button class="store-btn" type="button" data-store="Warehouse">Warehouse</button>
+                </div>
+            </div>
+
+            <div class="buttons">
+                <button id="printBtn" type="button" disabled>PDF / Print</button>
+                <button id="sendDiscordBtn" type="button" disabled>Discord</button>
+                <button id="clearBtn" class="secondary" type="button" disabled>Clear</button>
+            </div>
+
+            <div class="uploader" id="dropArea">
+                <p id="uploaderText">Drop CSV here or click to browse</p>
+                <input type="file" id="csvFile" accept=".csv,text/csv" aria-label="Choose CSV file">
+            </div>
+        </div>
+
+        <div id="reportControlTools" class="report-control-row report-control-tools">
+            <div class="field category-filter-field is-hidden" hidden>
+                <label for="categoryFilter">Category</label>
+                <select id="categoryFilter" disabled>
+                    <option value="__all__">All categories</option>
+                </select>
+            </div>
+
+            <div class="field search-field is-hidden" hidden>
+                <label for="searchInput">Search</label>
+                <input type="search" id="searchInput" placeholder="Name, SKU, barcode..." disabled>
+            </div>
+
+            <div id="surplusControlsWrap" class="surplus-controls-wrap">
+                <label class="surplus-toggle" for="surplusToggle">
+                    <input id="surplusToggle" type="checkbox">
+                    <span>Surplus Check</span>
+                </label>
+                <label class="surplus-threshold" for="surplusThreshold">
+                    <span>Qty at/over</span>
+                    <input id="surplusThreshold" type="number" min="1" step="1" value="50" disabled>
+                </label>
+            </div>
+
+            <div id="negativeGuideWrap" class="report-guide-wrap">
+                <button id="negativeGuideToggle" class="report-guide-button secondary" type="button" aria-expanded="false" aria-controls="negativeGuideTooltip">CSV Guide</button>
+                <div id="negativeGuideTooltip" class="report-guide-tooltip" role="dialog" aria-label="How to upload a CSV for Negative Reporting" hidden>
+                    <h3>How to Upload a CSV From Lifelong POS</h3>
+                    <ol>
+                        <li><strong>Log into Lifelong POS:</strong> go to Lifelong POS and sign in.</li>
+                        <li><strong>Open Product Reports:</strong> go to Reports, then Product Reports.</li>
+                        <li><strong>Select report settings:</strong> choose Full Inventory Report, then select the store location you want to view.</li>
+                        <li><strong>Generate the report:</strong> click Get Report to load it.</li>
+                        <li><strong>Export the CSV:</strong> click Export, then choose CSV.</li>
+                        <li><strong>Upload into Syncventory:</strong> open Negative Reporting and drag the CSV into the upload area. Syncventory will process it and generate the negative reporting data.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="field manager-notes-field">
+                <label for="reportManagerNotesInput">Manager notes</label>
+                <textarea id="reportManagerNotesInput" rows="2" placeholder="Optional notes for Discord..."></textarea>
+            </div>
+        </div>
+
+        <p class="hint">
+            Load a CSV to create the report.
+        </p>
+    </section>
+
+    <section id="orderHelperPanel" class="order-helper-panel no-print is-hidden" hidden>
+        <div class="order-helper-head">
+            <div>
+                <p class="eyebrow">Order Helper</p>
+                <h3>Build And Review Orders</h3>
+            </div>
+            <button id="orderGuideToggle" class="order-guide-button secondary" type="button" aria-expanded="false" aria-controls="orderGuideTooltip">CSV Guide</button>
+            <div id="orderGuideTooltip" class="order-guide-tooltip" role="dialog" aria-label="How to upload a CSV from Lifelong POS" hidden>
+                <h3>How to Upload a CSV From Lifelong POS</h3>
+                <ol>
+                    <li><strong>Log into Lifelong POS:</strong> go to Lifelong POS and sign in.</li>
+                    <li><strong>Open Product Reports:</strong> go to Reports, then Product Reports.</li>
+                    <li><strong>Select report settings:</strong> choose Low Stock, then With Categories, Vendor Code, and Last Sales for the Last 7 / 30 / 60 / 90 Days. Select the store location you want.</li>
+                    <li><strong>Generate the report:</strong> click Get Report to load it.</li>
+                    <li><strong>Export the CSV:</strong> click Export, then choose CSV.</li>
+                    <li><strong>Upload into Syncventory:</strong> open Order Helper and drag the CSV into the upload area. Syncventory will process it and prepare the order data.</li>
+                </ol>
+            </div>
+        </div>
+        <div class="order-controls">
+            <div class="field order-number-field">
+                <label for="orderSalesMultiplier">Sales multiplier</label>
+                <input id="orderSalesMultiplier" type="number" min="0" step="0.25" value="1">
+            </div>
+            <div class="field order-number-field">
+                <label for="orderSafetyStock">Minimum shelf stock</label>
+                <input id="orderSafetyStock" type="number" min="0" step="1" value="0">
+            </div>
+            <div class="field order-number-field">
+                <label for="orderCasePack">Box / case size</label>
+                <input id="orderCasePack" type="number" min="1" step="1" value="1">
+            </div>
+            <div class="field sales-columns-field">
+                <span class="field-label">Sales columns</span>
+                <div class="sales-toggle-group">
+                    <label class="sales-toggle" for="orderShowSales60">
+                        <input id="orderShowSales60" type="checkbox">
+                        <span>60 Day</span>
+                    </label>
+                    <label class="sales-toggle" for="orderShowSales90">
+                        <input id="orderShowSales90" type="checkbox">
+                        <span>90 Day</span>
+                    </label>
+                </div>
+            </div>
+            <div class="field order-filter-field">
+                <span class="field-label">Sales filter</span>
+                <label class="sales-toggle order-filter-toggle" for="orderOnlySold30">
+                    <input id="orderOnlySold30" type="checkbox">
+                    <span>30 Day Sold</span>
+                </label>
+            </div>
+            <div class="field order-vendor-manager-field">
+                <label for="orderSourceInput">Vendor Name</label>
+                <select id="orderSourceInput">
+                    <option value="">Select vendor</option>
+                    <option value="101 Distributors">101 Distributors</option>
+                    <option value="A-Z Wholesale">A-Z Wholesale</option>
+                    <option value="AABC Board">AABC Board</option>
+                    <option value="Alabev">Alabev</option>
+                    <option value="Alp Wholesale">Alp Wholesale</option>
+                    <option value="Buffalo Rock">Buffalo Rock</option>
+                    <option value="Dazed8">Dazed8</option>
+                    <option value="Demand Vape">Demand Vape</option>
+                    <option value="Empire Zombi">Empire Zombi</option>
+                    <option value="Exodus Enterprises">Exodus Enterprises</option>
+                    <option value="Fun Distro">Fun Distro</option>
+                    <option value="Gold Spectrum">Gold Spectrum</option>
+                    <option value="Greenbridge LLC USA">Greenbridge LLC USA</option>
+                    <option value="Gulf Coast Distributing">Gulf Coast Distributing</option>
+                    <option value="Habit">Habit</option>
+                    <option value="Hedy Brands">Hedy Brands</option>
+                    <option value="Johnny Copper">Johnny Copper</option>
+                    <option value="Jolly">Jolly</option>
+                    <option value="Jolly Cannabis">Jolly Cannabis</option>
+                    <option value="Juice Head">Juice Head</option>
+                    <option value="Lazarus Adventures LLC">Lazarus Adventures LLC</option>
+                    <option value="Liion Wholesale">Liion Wholesale</option>
+                    <option value="Ludicrous">Ludicrous</option>
+                    <option value="M&J Wines">M&amp;J Wines</option>
+                    <option value="MMelt">MMelt</option>
+                    <option value="Medusa">Medusa</option>
+                    <option value="Mellow Fellow">Mellow Fellow</option>
+                    <option value="Mid Atlantic Distro">Mid Atlantic Distro</option>
+                    <option value="Monarch Distro">Monarch Distro</option>
+                    <option value="NRT Distribution, Inc">NRT Distribution, Inc</option>
+                    <option value="Oracle Organix">Oracle Organix</option>
+                    <option value="Pakmo / Niqs">Pakmo / Niqs</option>
+                    <option value="Paradigm Distro">Paradigm Distro</option>
+                    <option value="Pin Ups">Pin Ups</option>
+                    <option value="Prohibition">Prohibition</option>
+                    <option value="SVRF">SVRF</option>
+                    <option value="Seshnz">Seshnz</option>
+                    <option value="Space Gods">Space Gods</option>
+                    <option value="True High Class">True High Class</option>
+                    <option value="United- Johnson Brothers">United- Johnson Brothers</option>
+                    <option value="VDX Distro">VDX Distro</option>
+                    <option value="Vape Ranger">Vape Ranger</option>
+                    <option value="Vapor Beast">Vapor Beast</option>
+                    <option value="Wagon Trail Hemp Farms">Wagon Trail Hemp Farms</option>
+                    <option value="Xite">Xite</option>
+                </select>
+                <div class="vendor-manager-row">
+                    <input id="newOrderVendorInput" type="text" placeholder="New vendor name">
+                    <button id="addOrderVendorBtn" class="secondary" type="button">Add Vendor</button>
+                </div>
+                <p id="orderVendorStatus" class="order-vendor-status"></p>
+            </div>
+            <div class="field">
+                <label for="orderInvoiceInput">Invoice / order number</label>
+                <input id="orderInvoiceInput" type="text" placeholder="Invoice number">
+            </div>
+            <div class="field">
+                <label for="orderShowMode">Show</label>
+                <select id="orderShowMode">
+                    <option value="all">All products</option>
+                    <option value="orders">Only items with order qty</option>
+                    <option value="sold">Only items that sold</option>
+                    <option value="out">Only out of stock</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="orderVendorFilter">Category / vendor</label>
+                <select id="orderVendorFilter">
+                    <option value="">All categories / vendors</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="orderSearchInput">Search products</label>
+                <input id="orderSearchInput" type="search" placeholder="Product name...">
+            </div>
+            <div class="field">
+                <label for="orderProductSort">Sort products</label>
+                <select id="orderProductSort">
+                    <option value="productAsc">Product A-Z</option>
+                    <option value="productDesc">Product Z-A</option>
+                    <option value="csv">CSV order</option>
+                </select>
+            </div>
+            <div class="field manager-notes-field order-manager-notes-field">
+                <label for="orderManagerNotesInput">Manager notes</label>
+                <textarea id="orderManagerNotesInput" rows="2" placeholder="Optional notes for Discord..."></textarea>
+            </div>
+        </div>
+
+        <div class="order-summary-grid">
+            <div class="order-stat"><span id="orderTotalProducts">0</span><label>Products loaded</label></div>
+            <div class="order-stat"><span id="orderItemsCount">0</span><label>Items to order</label></div>
+            <div class="order-stat"><span id="orderTotalUnits">0</span><label>Total units</label></div>
+            <div class="order-stat"><span id="orderVendorCount">0</span><label>Groups</label></div>
+        </div>
+
+        <div class="order-helper-actions">
+            <div class="order-action-group">
+                <button id="downloadOrderCsvBtn" type="button" disabled>Full Order CSV</button>
+                <button id="downloadOrderReviewCsvBtn" class="secondary" type="button" disabled>Current Displayed CSV</button>
+                <button id="addNewProductBtn" class="secondary" type="button">Add New Product</button>
+            </div>
+            <div class="order-action-group order-save-actions">
+                <button id="saveOrderProgressBtn" class="secondary" type="button" disabled>Save Progress</button>
+                <button id="restoreOrderProgressBtn" class="secondary" type="button" disabled>Resume Selected</button>
+                <button id="clearOrderProgressBtn" class="secondary" type="button" disabled>Clear Saved</button>
+            </div>
+        </div>
+        <div class="order-save-row">
+            <div class="field">
+                <label for="orderSaveLabelInput">Save label</label>
+                <input id="orderSaveLabelInput" type="text" placeholder="Store name">
+            </div>
+            <div class="field">
+                <label for="savedOrderSelect">Saved orders</label>
+                <select id="savedOrderSelect">
+                    <option value="">No saved orders</option>
+                </select>
+            </div>
+        </div>
+        <p id="orderSaveStatus" class="order-save-status">No saved order yet.</p>
+
+        <div id="newProductPanel" class="new-product-panel" hidden>
+            <div class="field">
+                <label for="newProductNameInput">Name</label>
+                <input id="newProductNameInput" type="text" placeholder="Product name">
+            </div>
+            <div class="field">
+                <label for="newProductCategorySelect">CSV category</label>
+                <select id="newProductCategorySelect">
+                    <option value="New Product">New Product</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="newProductPriceInput">Price</label>
+                <input id="newProductPriceInput" type="text" inputmode="decimal" placeholder="0.00">
+            </div>
+            <div class="field">
+                <label for="newProductCostInput">Cost</label>
+                <input id="newProductCostInput" type="text" inputmode="decimal" placeholder="0.00">
+            </div>
+            <div class="field">
+                <label for="newProductQtyInput">Qty</label>
+                <input id="newProductQtyInput" type="text" inputmode="numeric" placeholder="1">
+            </div>
+            <div class="new-product-actions">
+                <button id="saveNewProductBtn" type="button">Save Product</button>
+                <button id="cancelNewProductBtn" class="secondary" type="button">Cancel</button>
+            </div>
+        </div>
+
+        <p id="orderStatusText" class="order-status-text">Drop a vendor sales / qty-on-hand CSV to build an order.</p>
+        <datalist id="orderVendorSuggestions"></datalist>
+    </section>
+
+    <section id="transferHelperPanel" class="order-helper-panel transfer-helper-panel no-print is-hidden" hidden>
+        <div class="order-helper-head">
+            <div>
+                <p class="eyebrow">Transfer Helper</p>
+                <h3>Build Store Transfers</h3>
+            </div>
+        </div>
+        <div class="transfer-action-row">
+            <button id="transferPrintBtn" type="button" disabled>PDF / Print</button>
+            <button id="transferSendBtn" type="button" disabled>Discord</button>
+            <button id="transferClearBtn" class="secondary" type="button">Clear</button>
+            <button id="exportTransferCsvBtn" type="button" disabled hidden>Export Transfer CSV</button>
+        </div>
+        <div class="transfer-controls">
+            <div class="field">
+                <label for="transferFromStore">Pulling from</label>
+                <select id="transferFromStore"></select>
+            </div>
+            <div class="field">
+                <label for="transferToStore">Sending to</label>
+                <select id="transferToStore"></select>
+            </div>
+            <div class="field">
+                <label for="transferSearchInput">Search items</label>
+                <input id="transferSearchInput" type="search" placeholder="Product name...">
+            </div>
+            <div class="field">
+                <label for="transferCategoryFilter">Category</label>
+                <select id="transferCategoryFilter" disabled>
+                    <option value="">All categories</option>
+                </select>
+            </div>
+            <div class="field manager-notes-field">
+                <label for="transferManagerNotesInput">Manager notes</label>
+                <textarea id="transferManagerNotesInput" rows="2" placeholder="Optional notes for Discord..."></textarea>
+            </div>
+        </div>
+        <div class="transfer-upload-grid">
+            <label class="transfer-upload-card" for="transferFullInvFile">
+                <span>Full Inventory CSV</span>
+                <strong>Pulling from store</strong>
+                <small id="transferFullInvStatus">Choose the full inventory report for the store sending stock.</small>
+                <input id="transferFullInvFile" type="file" accept=".csv,text/csv">
+            </label>
+            <label class="transfer-upload-card" for="transferLowStockFile">
+                <span>Low Stock CSV</span>
+                <strong>Sending to store</strong>
+                <small id="transferLowStockStatus">Choose the low stock report with 7 / 30 day sales for the store receiving stock.</small>
+                <input id="transferLowStockFile" type="file" accept=".csv,text/csv">
+            </label>
+        </div>
+        <div class="order-summary-grid transfer-summary-grid">
+            <div class="order-stat"><span id="transferTotalProducts">0</span><label>Products loaded</label></div>
+            <div class="order-stat"><span id="transferAvailableProducts">0</span><label>Matched with stock</label></div>
+            <div class="order-stat"><span id="transferSelectedItems">0</span><label>Items selected</label></div>
+            <div class="order-stat"><span id="transferTotalUnits">0</span><label>Total units</label></div>
+        </div>
+        <p id="transferStatusText" class="order-status-text">Upload a full inventory CSV and a low stock CSV to build a transfer.</p>
+    </section>
+
+    <section id="warehouseOrderPanel" class="order-helper-panel warehouse-order-panel no-print is-hidden" hidden>
+        <div class="order-helper-head">
+            <div>
+                <p class="eyebrow">Warehouse Ordering</p>
+                <h3>Build Warehouse Orders</h3>
+            </div>
+        </div>
+        <div class="transfer-action-row">
+            <button id="warehousePrintBtn" type="button" disabled>PDF / Print</button>
+            <button id="warehouseDiscordBtn" type="button" disabled>Discord</button>
+            <button id="warehouseClearBtn" class="secondary" type="button">Clear</button>
+            <label class="sales-toggle warehouse-transfer-only-toggle" for="warehouseTransferOnly">
+                <input id="warehouseTransferOnly" type="checkbox">
+                <span>Transfer Only</span>
+            </label>
+        </div>
+        <div class="transfer-controls warehouse-controls">
+            <div class="field">
+                <label for="warehouseSearchInput">Search items</label>
+                <input id="warehouseSearchInput" type="search" placeholder="Product name...">
+            </div>
+            <div class="field">
+                <label for="warehouseCategoryFilter">Category</label>
+                <select id="warehouseCategoryFilter" disabled>
+                    <option value="">All categories</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="warehouseVendorInput">Vendor</label>
+                <input id="warehouseVendorInput" type="text" placeholder="Vendor name">
+            </div>
+            <div class="field warehouse-invoice-field">
+                <label for="warehouseInvoiceInput">Warehouse invoice #</label>
+                <input id="warehouseInvoiceInput" type="text" placeholder="Purchase order invoice number">
+                <small id="warehouseInvoiceNote" class="field-note">Used only for warehouse purchase orders.</small>
+            </div>
+            <div class="field sales-columns-field">
+                <span class="field-label">Sales columns</span>
+                <div class="sales-toggle-group">
+                    <label class="sales-toggle" for="warehouseShowSales7">
+                        <input id="warehouseShowSales7" type="checkbox" checked>
+                        <span>7 Day</span>
+                    </label>
+                    <label class="sales-toggle" for="warehouseShowSales30">
+                        <input id="warehouseShowSales30" type="checkbox" checked>
+                        <span>30 Day</span>
+                    </label>
+                </div>
+            </div>
+            <div class="field manager-notes-field warehouse-manager-notes-field">
+                <label for="warehouseManagerNotesInput">Manager notes</label>
+                <textarea id="warehouseManagerNotesInput" rows="2" placeholder="Optional notes for Discord..."></textarea>
+            </div>
+        </div>
+        <div class="warehouse-store-panel">
+            <span class="field-label">Stores included</span>
+            <div id="warehouseStoreToggles" class="warehouse-store-toggles"></div>
+        </div>
+        <div class="transfer-upload-grid">
+            <label class="transfer-upload-card" for="warehouseFullInvFile">
+                <span>Full Inventory CSV</span>
+                <strong>All-store inventory</strong>
+                <small id="warehouseFullInvStatus">Choose the full inventory report with all store quantities.</small>
+                <input id="warehouseFullInvFile" type="file" accept=".csv,text/csv">
+            </label>
+            <label class="transfer-upload-card" for="warehouseLowStockFile">
+                <span>Low Stock CSV</span>
+                <strong>All-store sales</strong>
+                <small id="warehouseLowStockStatus">Choose the low stock report with 7 / 30 day sales for all stores.</small>
+                <input id="warehouseLowStockFile" type="file" accept=".csv,text/csv">
+            </label>
+        </div>
+        <div class="order-summary-grid warehouse-summary-grid">
+            <div class="order-stat"><span id="warehouseTotalProducts">0</span><label>Products loaded</label></div>
+            <div class="order-stat"><span id="warehouseMatchedProducts">0</span><label>Matched with warehouse stock</label></div>
+            <div class="order-stat"><span id="warehouseOrderedItems">0</span><label>Items ordered</label></div>
+            <div class="order-stat"><span id="warehouseTotalUnits">0</span><label>Total units</label></div>
+        </div>
+        <div class="order-helper-actions">
+            <div class="order-action-group order-save-actions">
+                <button id="saveWarehouseProgressBtn" class="secondary" type="button" disabled>Save Progress</button>
+                <button id="restoreWarehouseProgressBtn" class="secondary" type="button" disabled>Resume Selected</button>
+                <button id="clearWarehouseProgressBtn" class="secondary" type="button" disabled>Clear Saved</button>
+            </div>
+        </div>
+        <div class="order-save-row">
+            <div class="field">
+                <label for="warehouseSaveLabelInput">Save label</label>
+                <input id="warehouseSaveLabelInput" type="text" placeholder="Warehouse order label">
+            </div>
+            <div class="field">
+                <label for="savedWarehouseSelect">Saved warehouse orders</label>
+                <select id="savedWarehouseSelect">
+                    <option value="">No saved warehouse orders</option>
+                </select>
+            </div>
+        </div>
+        <p id="warehouseSaveStatus" class="order-save-status">No saved warehouse order yet.</p>
+        <p id="warehouseStatusText" class="order-status-text">Upload a full inventory CSV and a low stock CSV to build a warehouse order.</p>
+    </section>
+
+    <section id="ulineOrderPanel" class="order-helper-panel uline-order-panel no-print is-hidden" hidden>
+        <div class="order-helper-head">
+            <div>
+                <p class="eyebrow">Uline Orders</p>
+                <h3>Build Supply Checklist</h3>
+            </div>
+        </div>
+        <p class="uline-order-note">Main Uline supply orders are usually placed once a month. Use this checklist to track what each store needs before the monthly order is submitted.</p>
+        <div class="transfer-action-row uline-action-row">
+            <div class="field uline-store-field">
+                <label for="ulineStoreSelect">Store</label>
+                <select id="ulineStoreSelect"></select>
+            </div>
+            <button id="ulineDiscordBtn" type="button" disabled>Discord</button>
+            <button id="ulineClearBtn" class="secondary" type="button">Clear</button>
+        </div>
+        <div class="uline-add-panel">
+            <div class="field">
+                <label for="ulineNewItemName">Add item</label>
+                <input id="ulineNewItemName" type="text" placeholder="Supply item name">
+            </div>
+            <div class="field">
+                <label for="ulineNewItemQty">Minimum qty</label>
+                <input id="ulineNewItemQty" type="number" min="1" step="1" placeholder="Qty">
+            </div>
+            <button id="ulineAddItemBtn" class="secondary" type="button">Add Item</button>
+        </div>
+        <div class="field manager-notes-field uline-manager-notes-field">
+            <label for="ulineManagerNotesInput">Manager notes</label>
+            <textarea id="ulineManagerNotesInput" rows="2" placeholder="Optional notes for Discord..."></textarea>
+        </div>
+        <div id="ulineChecklist" class="uline-checklist" aria-live="polite"></div>
+        <p id="ulineStatusText" class="order-status-text">Check the supplies needed, adjust quantities, then send to Discord.</p>
+    </section>
+
+    <section id="generatedDate" class="generated-date"></section>
+
+    <section id="summary" class="summary-banner"></section>
+
+    <section id="copyNotice" class="copy-notice no-print" aria-live="polite"></section>
+
+    <section id="tableContainer" class="table-wrapper"></section>
+
+    <footer class="app-footer no-print">
+        Syncventory&trade; v1.31p &copy; 2026 Shane W.
+    </footer>
+</div>
+
+<section id="landingOverlay" class="landing-overlay no-print" aria-labelledby="landingTitle">
+    <div class="landing-panel">
+        <div class="landing-brand">
+            <img class="landing-logo" src="Syncventory.ico" alt="" aria-hidden="true">
+            <div>
+                <p class="eyebrow">Inventory command center</p>
+                <h2 id="landingTitle">Syncventory</h2>
+            </div>
+        </div>
+        <p class="landing-copy">Choose the tool you need. Each workspace is built around one inventory job so reports stay clean and easy to send.</p>
+        <div class="landing-tool-grid">
+            <button class="landing-tool-card" type="button" data-mode="negative">
+                <span>Negative Report</span>
+                <small>Find items below zero and prepare a recount sheet.</small>
+            </button>
+            <button class="landing-tool-card" type="button" data-mode="allByCategory">
+                <span>Full Inventory</span>
+                <small>Browse all items by category and review stock counts.</small>
+            </button>
+            <button class="landing-tool-card" type="button" data-mode="orderHelper">
+                <span>Order Helper</span>
+                <small>Build vendor orders from sales, stock, and invoice details.</small>
+            </button>
+            <button class="landing-tool-card" type="button" data-mode="warehouseOrder">
+                <span>Warehouse Ordering</span>
+                <small>Create warehouse purchase orders and store transfer CSVs.</small>
+            </button>
+            <button class="landing-tool-card" type="button" data-mode="ulineOrder">
+                <span>Uline Orders</span>
+                <small>Build store supply checklists and send them to Discord.</small>
+            </button>
+            <a class="landing-tool-card landing-tool-link" href="cash-reconciliation.html">
+                <span>Cash Reconciliation</span>
+                <small>Compare cash expected with closing drawer amounts.</small>
+            </a>
+        </div>
     </div>
+</section>
 
-    <div class="card">
-      <div id="dropZone">📤 Drag & Drop CSV here<br>or Click to Choose File</div>
-      <input type="file" id="csvFile" accept=".csv">
-    </div>
+<div id="confirmDialog" class="confirm-dialog-overlay no-print" hidden>
+    <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirmDialogTitle" aria-describedby="confirmDialogMessage">
+        <h2 id="confirmDialogTitle">Attention!</h2>
+        <p id="confirmDialogMessage"></p>
+        <div class="confirm-dialog-actions">
+            <button id="confirmDialogCancel" class="secondary" type="button">Edit</button>
+            <button id="confirmDialogOk" type="button">Yes</button>
+        </div>
+    </section>
+</div>
 
-    <div class="card controls">
-      <div class="input-group">
-        <label>Sales Period</label>
-        <select id="periodSelect">
-          <option value="7">Last 7 Days</option>
-          <option value="30">Last 30 Days</option>
-          <option value="60">Last 60 Days</option>
-          <option value="90">Last 90 Days</option>
-        </select>
-      </div>
-      <div class="input-group">
-        <label>Reorder Multiplier</label>
-        <input type="number" id="multiplierInput" min="0.5" step="0.1">
-      </div>
-      <div class="input-group">
-        <label>Safety Buffer (%)</label>
-        <input type="number" id="bufferInput" min="0" max="100">
-      </div>
-      <button id="analyzeButton">Analyze 🔍</button>
-    </div>
-
-    <div class="card controls export-controls">
-      <button id="downloadCsvBtn">⬇️ Download Reorder CSV</button>
-      <button id="printViewBtn">🖨️ Print / Save as PDF</button>
-    </div>
-
-    <ul id="uploadHistory" class="card"></ul>
-    <div id="results" class="card"></div>
-
-    <footer>Made by Shane Warren – <strong>v1.11.0</strong></footer>
-  </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.3.1/papaparse.min.js"></script>
-  <script src="script.js"></script>
+<script src="syncventory-settings.js?v=20260528-warehouse-save-ping"></script>
+<script src="script.js?v=20260819-v1.31p-ipad-app"></script>
 </body>
 </html>
