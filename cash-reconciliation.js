@@ -1,7 +1,9 @@
 (() => {
     const $ = id => document.getElementById(id);
     const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+    const guideSeenStorageKey = 'syncventoryCashGuideSeenV2';
     let rows = [];
+    let lastGuideFocus = null;
 
     function applySavedTheme() {
         const savedTheme = localStorage.getItem('syncventoryTheme');
@@ -12,17 +14,31 @@
     applySavedTheme();
 
     function openGuide() {
+        lastGuideFocus = document.activeElement;
+        $('app').inert = true;
+        $('guideModal').inert = false;
         $('guideModal').hidden = false;
+        $('guideBtn').setAttribute('aria-expanded', 'true');
+        window.requestAnimationFrame(() => $('guideCloseBtn').focus({ preventScroll: true }));
     }
 
     function closeGuide() {
+        if ($('guideModal').hidden) return;
         $('guideModal').hidden = true;
+        $('guideModal').inert = true;
+        $('app').inert = false;
+        $('guideBtn').setAttribute('aria-expanded', 'false');
+        localStorage.setItem(guideSeenStorageKey, 'true');
+        if (lastGuideFocus instanceof HTMLElement) {
+            lastGuideFocus.focus({ preventScroll: true });
+        }
     }
 
     window.addEventListener('storage', event => {
         if (event.key === 'syncventoryTheme') applySavedTheme();
     });
-    openGuide();
+    $('guideModal').inert = true;
+    if (localStorage.getItem(guideSeenStorageKey) !== 'true') openGuide();
 
     function parseCsv(text) {
         const result = [];
@@ -74,7 +90,16 @@
                 const expected = amount(line[at('cash expected')]);
                 const closing = amount(line[at('closing amount')]);
                 const end = String(line[at('shift end time')] || '').trim();
-                return { id:String(line[at('id')] || '—').trim(), location:String(line[at('location')] || 'Unknown').trim(), start:String(line[at('shift start time')] || '—').trim(), end, expected, closing, variance:closing-expected, isOpen:/^opened?$/i.test(end) };
+                return {
+                    id: String(line[at('id')] || '—').trim(),
+                    location: String(line[at('location')] || 'Unknown').trim(),
+                    start: String(line[at('shift start time')] || '—').trim(),
+                    end,
+                    expected,
+                    closing,
+                    variance: closing - expected,
+                    isOpen: /^open(?:ed)?$/i.test(end)
+                };
             });
             const shiftLines = data.slice(1).filter(line => line.some(value => value.trim()));
             rows.forEach((row, index) => {
@@ -119,9 +144,11 @@
         $('totalShort').textContent = money.format(totals.short);
         $('totalOver').textContent = money.format(totals.over);
         $('totalNet').textContent = `${totals.net > 0 ? '+' : totals.net < 0 ? '−' : ''}${money.format(Math.abs(totals.net))}`;
-        $('completedCount').textContent = `${closed.length} completed shifts`;
-        $('shortCount').textContent = `${closed.filter(row => row.variance < -.004).length} short shifts`;
-        $('overCount').textContent = `${closed.filter(row => row.variance > .004).length} over shifts`;
+        const shortCount = closed.filter(row => row.variance < -.004).length;
+        const overCount = closed.filter(row => row.variance > .004).length;
+        $('completedCount').textContent = `${closed.length} completed shift${closed.length === 1 ? '' : 's'}`;
+        $('shortCount').textContent = `${shortCount} short shift${shortCount === 1 ? '' : 's'}`;
+        $('overCount').textContent = `${overCount} over shift${overCount === 1 ? '' : 's'}`;
         $('netCard').classList.toggle('negative', totals.net < 0); $('netCard').classList.toggle('positive', totals.net >= 0);
         const query = $('searchInput').value.toLowerCase().trim(), status = $('statusFilter').value;
         const visible = scoped.filter(row => {

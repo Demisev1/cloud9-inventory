@@ -3880,3 +3880,368 @@ body.dark-mode .uline-order-note {
             #0f1724;
     }
 }
+
+/* v2.0 interface refresh */
+.skip-link {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 5000;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: #101828;
+    color: #fff;
+    font-weight: 800;
+    text-decoration: none;
+    transform: translateY(-160%);
+    transition: transform 0.16s ease;
+}
+
+.skip-link:focus {
+    transform: translateY(0);
+}
+
+body.menu-open {
+    overflow: hidden;
+}
+
+@media screen {
+    :root {
+        --sv-bg: #f1f4f9;
+        --sv-surface: rgba(255, 255, 255, 0.94);
+        --sv-surface-soft: #f7f8fc;
+        --sv-border: #dce2ec;
+        --sv-ink: #141927;
+        --sv-text: #30394b;
+        --sv-muted: #667085;
+        --sv-purple: #7137a5;
+        --sv-purple-strong: #59257f;
+        --sv-shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.06);
+        --sv-shadow-md: 0 16px 44px rgba(31, 39, 59, 0.09);
+    }
+
+    body {
+        background:
+            radial-gradient(circle at 8% -8%, rgba(124, 58, 237, 0.1), transparent 30rem),
+            linear-gradient(180deg, #fafbfe 0, var(--sv-bg) 32rem);
+    }
+
+    .app {
+        width: min(1680px, 100%);
+        margin: 0 auto;
+        padding: 22px clamp(16px, 2.5vw, 38px) 42px;
+    }
+
+    .app-header {
+        min-height: 80px;
+        padding: 13px 16px;
+        border-radius: 16px;
+        box-shadow: 0 10px 34px rgba(31, 39, 59, 0.07);
+    }
+
+    .app-header h1:focus {
+        outline: none;
+    }
+
+    .icon-menu,
+    .icon-menu img {
+        border-radius: 12px;
+    }
+
+    .controls,
+    .order-helper-panel,
+    .table-wrapper,
+    .category-group,
+    .order-controls,
+    .transfer-controls,
+    .warehouse-store-panel,
+    .transfer-action-row,
+    .order-helper-actions,
+    .order-save-row,
+    .new-product-panel,
+    .order-stat,
+    .confirm-dialog,
+    .store-manager,
+    .discord-settings,
+    .theme-settings,
+    .server-tools,
+    .settings-backup {
+        border-radius: 14px;
+    }
+
+    .controls,
+    .order-helper-panel,
+    .table-wrapper {
+        box-shadow: var(--sv-shadow-md);
+    }
+
+    button,
+    .store-btn,
+    .secondary,
+    .mode-btn,
+    .sales-toggle,
+    .surplus-toggle,
+    .surplus-threshold,
+    .menu-close,
+    .notify-store-option,
+    .field input,
+    .field select,
+    .field textarea,
+    .discord-select,
+    .store-manager-input,
+    .webhook-input {
+        border-radius: 10px;
+    }
+
+    :where(button, a, input, select, textarea):focus-visible {
+        outline: 3px solid rgba(124, 58, 237, 0.3);
+        outline-offset: 2px;
+    }
+
+    .landing-overlay {
+        padding: clamp(18px, 4vw, 48px);
+        background:
+            radial-gradient(circle at 12% 8%, rgba(167, 139, 250, 0.34), transparent 32rem),
+            radial-gradient(circle at 92% 92%, rgba(109, 47, 160, 0.18), transparent 34rem),
+            #f3f1f8;
+    }
+
+    .landing-panel {
+        display: grid;
+        grid-template-columns: minmax(250px, 0.72fr) minmax(520px, 1.65fr);
+        grid-template-areas:
+            "brand tools"
+            "intro tools";
+        grid-template-rows: auto 1fr;
+        gap: 24px 36px;
+        width: min(1160px, 100%);
+        padding: clamp(26px, 4vw, 48px);
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.72);
+        border-radius: 26px;
+        background:
+            linear-gradient(145deg, rgba(255, 255, 255, 0.98), rgba(250, 248, 253, 0.94));
+        box-shadow: 0 36px 90px rgba(37, 24, 54, 0.19);
+    }
+
+    .landing-brand {
+        grid-area: brand;
+        align-self: end;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 18px;
+        margin: 0;
+    }
+
+    .landing-logo {
+        width: 76px;
+        height: 76px;
+        flex-basis: 76px;
+        border-radius: 20px;
+        box-shadow: 0 18px 42px rgba(43, 24, 61, 0.25);
+    }
+
+    .landing-panel h2 {
+        margin: 5px 0 0;
+        font-size: clamp(38px, 3.6vw, 50px);
+        letter-spacing: -0.045em;
+    }
+
+    .landing-intro {
+        grid-area: intro;
+        align-self: start;
+    }
+
+    .landing-copy {
+        max-width: 30ch;
+        font-size: 16px;
+        line-height: 1.6;
+        font-weight: 600;
+    }
+
+    .landing-workspace-count {
+        display: inline-flex;
+        align-items: center;
+        min-height: 30px;
+        margin-top: 18px;
+        padding: 5px 11px;
+        border: 1px solid #dfd3ea;
+        border-radius: 999px;
+        background: #f7f1fb;
+        color: var(--sv-purple);
+        font-size: 11px;
+        font-weight: 850;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .landing-tool-grid {
+        grid-area: tools;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin: 0;
+    }
+
+    .landing-tool-card {
+        position: relative;
+        grid-template-columns: 42px minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        gap: 7px 13px;
+        min-height: 132px;
+        padding: 18px;
+        overflow: hidden;
+        border-color: #e1e5ed;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.82);
+        box-shadow: 0 5px 18px rgba(31, 39, 59, 0.055);
+        transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+    }
+
+    .landing-tool-card::before {
+        content: attr(data-tool-icon);
+        grid-row: 1 / span 2;
+        width: 42px;
+        height: 42px;
+        display: grid;
+        place-items: center;
+        border-radius: 12px;
+        background: linear-gradient(145deg, #f3eafa, #e9dcf4);
+        color: var(--sv-purple);
+        font-size: 21px;
+        font-weight: 900;
+    }
+
+    .landing-tool-card span,
+    .landing-tool-card small {
+        grid-column: 2;
+    }
+
+    .landing-tool-card span {
+        align-self: end;
+        font-size: 16px;
+        line-height: 1.2;
+    }
+
+    .landing-tool-card small {
+        font-size: 12px;
+        line-height: 1.45;
+    }
+
+    .landing-tool-card:hover:not(:disabled),
+    .landing-tool-card:focus-visible {
+        background: #fff;
+        border-color: #aa82c8;
+        box-shadow: 0 16px 34px rgba(92, 45, 126, 0.14);
+        transform: translateY(-2px);
+    }
+
+    body.dark-mode .landing-overlay {
+        background:
+            radial-gradient(circle at 12% 8%, rgba(124, 58, 237, 0.22), transparent 32rem),
+            radial-gradient(circle at 90% 92%, rgba(82, 31, 119, 0.25), transparent 34rem),
+            #0d111b;
+    }
+
+    body.dark-mode .landing-panel {
+        border-color: #30384a;
+        background: linear-gradient(145deg, #1b2230, #151b27);
+        box-shadow: 0 38px 90px rgba(0, 0, 0, 0.48);
+    }
+
+    body.dark-mode .landing-tool-card {
+        border-color: #343e51;
+        background: rgba(15, 22, 34, 0.72);
+    }
+
+    body.dark-mode .landing-tool-card::before {
+        background: linear-gradient(145deg, #3b2850, #2d203e);
+        color: #d8b4fe;
+    }
+
+    body.dark-mode .landing-workspace-count {
+        border-color: #53396a;
+        background: #2b2037;
+        color: #d8b4fe;
+    }
+
+    body.dark-mode .landing-tool-card:hover:not(:disabled),
+    body.dark-mode .landing-tool-card:focus-visible {
+        background: #202a3a;
+        border-color: #9c6bc2;
+    }
+}
+
+@media screen and (max-width: 900px) {
+    .landing-overlay {
+        align-items: start;
+        overflow-y: auto;
+    }
+
+    .landing-panel {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "brand"
+            "intro"
+            "tools";
+        gap: 18px;
+    }
+
+    .landing-brand {
+        flex-direction: row;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .landing-copy {
+        max-width: 58ch;
+    }
+}
+
+@media screen and (max-width: 600px) {
+    .app {
+        padding: 12px 10px 28px;
+    }
+
+    .app-header {
+        border-radius: 13px;
+    }
+
+    .landing-overlay {
+        padding: 10px;
+    }
+
+    .landing-panel {
+        padding: 22px 18px;
+        border-radius: 20px;
+    }
+
+    .landing-logo {
+        width: 62px;
+        height: 62px;
+        flex-basis: 62px;
+        border-radius: 16px;
+    }
+
+    .landing-panel h2 {
+        font-size: 36px;
+    }
+
+    .landing-tool-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .landing-tool-card {
+        min-height: 112px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}

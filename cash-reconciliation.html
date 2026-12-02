@@ -3,47 +3,59 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#6d2fa0">
+    <meta name="theme-color" content="#7137a5">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Syncventory">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="description" content="Review expected cash, closing totals, and drawer variance by shift and store.">
+    <meta name="color-scheme" content="light dark">
     <title>Cash Reconciliation | Syncventory</title>
     <link rel="icon" href="Syncventory.ico">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="manifest" href="manifest.webmanifest">
-    <link rel="stylesheet" href="cash-reconciliation.css?v=20260730-v1.30c-single-store-cash">
+    <link rel="stylesheet" href="cash-reconciliation.css?v=20261201-v2.0-refresh-b">
+    <link rel="stylesheet" href="workspaces.css?v=2.1">
 </head>
 <body>
-<main id="app" class="app">
-    <header class="topbar">
-        <a class="back-link" href="index.html">← Syncventory</a>
-        <div>
-            <p class="eyebrow">Cash control</p>
-            <h1>Drawer Reconciliation</h1>
+<a class="skip-link" href="#app">Skip to main content</a>
+<main id="app" class="app cash-workspace" tabindex="-1">
+    <header class="topbar workspace-header">
+        <div class="workspace-nav">
+            <a class="workspace-brand" href="index.html" aria-label="Syncventory dashboard">
+                <img src="syncventory-icon-192.png" alt="" width="30" height="30">
+                <span>Syncventory</span>
+            </a>
+            <div class="cash-actions">
+                <button id="guideBtn" class="workspace-nav-action" type="button" aria-haspopup="dialog" aria-expanded="false">How to Use</button>
+                <button id="exportBtn" class="workspace-nav-action" type="button" hidden>Export report</button>
+            </div>
         </div>
-        <button id="guideBtn" class="ghost guide-button" type="button">How to Use</button>
-        <button id="exportBtn" class="ghost" type="button" hidden>Export report</button>
+        <div class="workspace-title">
+            <div>
+                <h1>Cash Reconciliation</h1>
+                <p>Compare expected cash with the closing amount for each shift.</p>
+            </div>
+        </div>
     </header>
 
-    <section class="hero">
-        <div>
-            <p class="eyebrow">Daily cash check</p>
-            <h2>See what’s short, over, or right on target.</h2>
-            <p>Drop an employee shift CSV anywhere. Open shifts are excluded from totals.</p>
-        </div>
-        <label id="dropArea" class="drop-area">
-            <span class="drop-icon">↑</span>
-            <span><strong id="fileName">Drop shift CSV here</strong><small id="fileMeta">or click to choose a file</small></span>
-            <input id="fileInput" type="file" accept=".csv,text/csv" hidden>
+    <section class="hero cash-upload-panel" aria-labelledby="cashUploadTitle">
+        <label id="dropArea" class="drop-area workspace-upload">
+            <span class="workspace-upload-mark" aria-hidden="true">↑</span>
+            <span><strong id="fileName">Choose a shift CSV</strong><small id="fileMeta">Browse for a file or drop it anywhere on this page</small></span>
+            <input id="fileInput" type="file" accept=".csv,text/csv" aria-label="Choose shift CSV file">
         </label>
+        <div>
+            <h2 id="cashUploadTitle">Shift report</h2>
+            <p>Use a CSV with Cash expected and Closing amount columns. Open shifts are excluded from totals.</p>
+        </div>
     </section>
 
-    <p id="fileError" class="file-error"></p>
+    <p id="fileError" class="file-error" role="status" aria-live="polite"></p>
 
     <section id="emptyState" class="empty-state">
-        <div>$</div>
-        <h3>Your cash totals will appear here</h3>
-        <p>The CSV needs Cash expected and Closing amount columns.</p>
+        <div aria-hidden="true">$</div>
+        <h2>Cash totals</h2>
+        <p>Choose a shift CSV to see totals and individual drawer variances.</p>
     </section>
 
     <div id="dashboard" hidden>
@@ -55,7 +67,8 @@
             <article id="netCard" class="net"><span>Net variance</span><strong id="totalNet">$0.00</strong><small>Closing minus expected</small></article>
         </section>
 
-        <section class="report-card">
+        <section class="report-card" aria-labelledby="cashResultsTitle">
+            <div class="cash-results-title"><h2 id="cashResultsTitle">Shift details</h2></div>
             <div class="filters">
                 <label><span>Store</span><select id="storeFilter"><option value="all">All stores</option></select></label>
                 <label><span>From</span><input id="dateFrom" type="date"></label>
@@ -70,7 +83,7 @@
                     </select>
                 </label>
             </div>
-            <div class="table-wrap">
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Shift results table">
                 <table>
                     <thead><tr><th>Shift</th><th>Location</th><th>Opened / Closed by</th><th>Cash expected</th><th>Closing amount</th><th>Short / Over</th><th>Status</th></tr></thead>
                     <tbody id="reportBody"></tbody>
@@ -119,6 +132,6 @@
         <button id="guideDoneBtn" class="guide-done" type="button">Got it</button>
     </section>
 </div>
-<script src="cash-reconciliation.js?v=20260730-v1.30c-single-store-cash"></script>
+<script src="cash-reconciliation.js?v=2.1"></script>
 </body>
 </html>

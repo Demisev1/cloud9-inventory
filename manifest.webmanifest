@@ -1,13 +1,13 @@
 {
   "name": "Syncventory",
   "short_name": "Syncventory",
-  "description": "Inventory, ordering, warehouse, Uline, and cash reconciliation tools for Cloud 9 operations.",
+  "description": "Inventory, ordering, warehouse, supply, and cash tools for Cloud 9 operations.",
   "start_url": "index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "landscape-primary",
   "background_color": "#101828",
-  "theme_color": "#6d2fa0",
+  "theme_color": "#7137a5",
   "icons": [
     {
       "src": "syncventory-icon-192.png",

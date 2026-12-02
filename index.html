@@ -3,27 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#6d2fa0">
+    <meta name="theme-color" content="#7137a5">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Syncventory">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="description" content="Inventory, ordering, warehouse, supply, and cash tools for Cloud 9 operations.">
+    <meta name="color-scheme" content="light dark">
     <title>Syncventory</title>
     <link rel="icon" href="Syncventory.ico">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="manifest" href="manifest.webmanifest">
-    <link rel="stylesheet" href="styles.css?v=20260731-v1.31u-uline-orders">
+    <link rel="stylesheet" href="styles.css?v=20261201-v2.0-refresh-b">
+    <link rel="stylesheet" href="workspaces.css?v=2.1">
 </head>
 <body>
-<div class="app">
-    <header class="app-header">
-        <button id="menuToggle" class="menu-toggle icon-menu no-print" type="button" aria-label="Open report menu" aria-expanded="false">
-            <img src="Syncventory.ico" alt="" aria-hidden="true">
-        </button>
-        <div class="title-block">
-            <p class="eyebrow">Syncventory</p>
-            <h1 id="mainTitle">Inventory Reporting Tool</h1>
-            <h2 id="reportTitle">No file loaded</h2>
-            <p id="reportMeta"></p>
+<a class="skip-link" href="#mainContent">Skip to main content</a>
+<main id="mainContent" class="app" tabindex="-1">
+    <header class="app-header workspace-header">
+        <div class="workspace-nav">
+            <button id="workspaceHome" class="workspace-brand" type="button" aria-label="Syncventory dashboard">
+                <img src="syncventory-icon-192.png" alt="" width="30" height="30">
+                <span>Syncventory</span>
+            </button>
+            <button id="menuToggle" class="workspace-nav-action" type="button" aria-controls="sideMenu" aria-expanded="false">Tools &amp; settings</button>
+        </div>
+        <div class="workspace-title">
+            <div>
+                <h1 id="mainTitle" tabindex="-1">Negative Inventory Reporting</h1>
+                <p id="workspaceDescription">Find stock below zero and prepare a recount sheet.</p>
+            </div>
+            <div id="reportContext" class="workspace-context" hidden>
+                <p id="reportStore" hidden></p>
+                <p id="reportMeta" hidden></p>
+            </div>
         </div>
     </header>
 
@@ -52,6 +64,10 @@
             <button class="mode-btn" id="warehouseOrderModeBtn" type="button" data-mode="warehouseOrder">
                 <span>Warehouse Ordering</span>
                 <small>Build store replenishment</small>
+            </button>
+            <button class="mode-btn" type="button" data-mode="transferHelper">
+                <span>Store Transfers</span>
+                <small>Move stock between stores</small>
             </button>
             <button class="mode-btn" id="ulineOrderModeBtn" type="button" data-mode="ulineOrder">
                 <span>Uline Orders</span>
@@ -124,11 +140,20 @@
         <p id="printGeneratedDate"></p>
     </header>
 
-    <section class="controls no-print">
+    <section class="controls no-print" aria-label="CSV upload and report actions">
         <div class="report-control-row report-control-main">
+            <div class="uploader workspace-upload" id="dropArea">
+                <span class="workspace-upload-mark" aria-hidden="true">↑</span>
+                <div>
+                    <p id="uploaderText">Choose an inventory CSV</p>
+                    <small>Browse for a file or drop it here</small>
+                </div>
+                <input type="file" id="csvFile" accept=".csv,text/csv" aria-label="Choose CSV file">
+            </div>
             <div class="field store-field">
                 <input type="hidden" id="storeName">
-                <div class="store-shortcuts" aria-label="Store shortcuts">
+                <span class="field-label" id="reportStoreLabel">Store</span>
+                <div class="store-shortcuts" role="group" aria-labelledby="reportStoreLabel">
                     <button class="store-btn" type="button" data-store="Tillmans">Tillmans</button>
                     <button class="store-btn" type="button" data-store="Semmes">Semmes</button>
                     <button class="store-btn" type="button" data-store="Airport">Airport</button>
@@ -140,15 +165,10 @@
                 </div>
             </div>
 
-            <div class="buttons">
+            <div class="buttons" role="group" aria-label="Report actions">
                 <button id="printBtn" type="button" disabled>PDF / Print</button>
                 <button id="sendDiscordBtn" type="button" disabled>Discord</button>
                 <button id="clearBtn" class="secondary" type="button" disabled>Clear</button>
-            </div>
-
-            <div class="uploader" id="dropArea">
-                <p id="uploaderText">Drop CSV here or click to browse</p>
-                <input type="file" id="csvFile" accept=".csv,text/csv" aria-label="Choose CSV file">
             </div>
         </div>
 
@@ -197,16 +217,12 @@
             </div>
         </div>
 
-        <p class="hint">
-            Load a CSV to create the report.
-        </p>
     </section>
 
     <section id="orderHelperPanel" class="order-helper-panel no-print is-hidden" hidden>
         <div class="order-helper-head">
             <div>
-                <p class="eyebrow">Order Helper</p>
-                <h3>Build And Review Orders</h3>
+                <h2>Order settings</h2>
             </div>
             <button id="orderGuideToggle" class="order-guide-button secondary" type="button" aria-expanded="false" aria-controls="orderGuideTooltip">CSV Guide</button>
             <div id="orderGuideTooltip" class="order-guide-tooltip" role="dialog" aria-label="How to upload a CSV from Lifelong POS" hidden>
@@ -416,9 +432,22 @@
     <section id="transferHelperPanel" class="order-helper-panel transfer-helper-panel no-print is-hidden" hidden>
         <div class="order-helper-head">
             <div>
-                <p class="eyebrow">Transfer Helper</p>
-                <h3>Build Store Transfers</h3>
+                <h2>Transfer setup</h2>
             </div>
+        </div>
+        <div class="transfer-upload-grid">
+            <label class="transfer-upload-card" for="transferFullInvFile">
+                <span>Full Inventory CSV</span>
+                <strong>Pulling from store</strong>
+                <small id="transferFullInvStatus">Choose the full inventory report for the store sending stock.</small>
+                <input id="transferFullInvFile" type="file" accept=".csv,text/csv">
+            </label>
+            <label class="transfer-upload-card" for="transferLowStockFile">
+                <span>Low Stock CSV</span>
+                <strong>Sending to store</strong>
+                <small id="transferLowStockStatus">Choose the low stock report with 7 / 30 day sales for the store receiving stock.</small>
+                <input id="transferLowStockFile" type="file" accept=".csv,text/csv">
+            </label>
         </div>
         <div class="transfer-action-row">
             <button id="transferPrintBtn" type="button" disabled>PDF / Print</button>
@@ -450,20 +479,6 @@
                 <textarea id="transferManagerNotesInput" rows="2" placeholder="Optional notes for Discord..."></textarea>
             </div>
         </div>
-        <div class="transfer-upload-grid">
-            <label class="transfer-upload-card" for="transferFullInvFile">
-                <span>Full Inventory CSV</span>
-                <strong>Pulling from store</strong>
-                <small id="transferFullInvStatus">Choose the full inventory report for the store sending stock.</small>
-                <input id="transferFullInvFile" type="file" accept=".csv,text/csv">
-            </label>
-            <label class="transfer-upload-card" for="transferLowStockFile">
-                <span>Low Stock CSV</span>
-                <strong>Sending to store</strong>
-                <small id="transferLowStockStatus">Choose the low stock report with 7 / 30 day sales for the store receiving stock.</small>
-                <input id="transferLowStockFile" type="file" accept=".csv,text/csv">
-            </label>
-        </div>
         <div class="order-summary-grid transfer-summary-grid">
             <div class="order-stat"><span id="transferTotalProducts">0</span><label>Products loaded</label></div>
             <div class="order-stat"><span id="transferAvailableProducts">0</span><label>Matched with stock</label></div>
@@ -476,9 +491,22 @@
     <section id="warehouseOrderPanel" class="order-helper-panel warehouse-order-panel no-print is-hidden" hidden>
         <div class="order-helper-head">
             <div>
-                <p class="eyebrow">Warehouse Ordering</p>
-                <h3>Build Warehouse Orders</h3>
+                <h2>Warehouse setup</h2>
             </div>
+        </div>
+        <div class="transfer-upload-grid">
+            <label class="transfer-upload-card" for="warehouseFullInvFile">
+                <span>Full Inventory CSV</span>
+                <strong>All-store inventory</strong>
+                <small id="warehouseFullInvStatus">Choose the full inventory report with all store quantities.</small>
+                <input id="warehouseFullInvFile" type="file" accept=".csv,text/csv">
+            </label>
+            <label class="transfer-upload-card" for="warehouseLowStockFile">
+                <span>Low Stock CSV</span>
+                <strong>All-store sales</strong>
+                <small id="warehouseLowStockStatus">Choose the low stock report with 7 / 30 day sales for all stores.</small>
+                <input id="warehouseLowStockFile" type="file" accept=".csv,text/csv">
+            </label>
         </div>
         <div class="transfer-action-row">
             <button id="warehousePrintBtn" type="button" disabled>PDF / Print</button>
@@ -531,20 +559,6 @@
             <span class="field-label">Stores included</span>
             <div id="warehouseStoreToggles" class="warehouse-store-toggles"></div>
         </div>
-        <div class="transfer-upload-grid">
-            <label class="transfer-upload-card" for="warehouseFullInvFile">
-                <span>Full Inventory CSV</span>
-                <strong>All-store inventory</strong>
-                <small id="warehouseFullInvStatus">Choose the full inventory report with all store quantities.</small>
-                <input id="warehouseFullInvFile" type="file" accept=".csv,text/csv">
-            </label>
-            <label class="transfer-upload-card" for="warehouseLowStockFile">
-                <span>Low Stock CSV</span>
-                <strong>All-store sales</strong>
-                <small id="warehouseLowStockStatus">Choose the low stock report with 7 / 30 day sales for all stores.</small>
-                <input id="warehouseLowStockFile" type="file" accept=".csv,text/csv">
-            </label>
-        </div>
         <div class="order-summary-grid warehouse-summary-grid">
             <div class="order-stat"><span id="warehouseTotalProducts">0</span><label>Products loaded</label></div>
             <div class="order-stat"><span id="warehouseMatchedProducts">0</span><label>Matched with warehouse stock</label></div>
@@ -577,11 +591,9 @@
     <section id="ulineOrderPanel" class="order-helper-panel uline-order-panel no-print is-hidden" hidden>
         <div class="order-helper-head">
             <div>
-                <p class="eyebrow">Uline Orders</p>
-                <h3>Build Supply Checklist</h3>
+                <h2>Supply checklist</h2>
             </div>
         </div>
-        <p class="uline-order-note">Main Uline supply orders are usually placed once a month. Use this checklist to track what each store needs before the monthly order is submitted.</p>
         <div class="transfer-action-row uline-action-row">
             <div class="field uline-store-field">
                 <label for="ulineStoreSelect">Store</label>
@@ -609,51 +621,55 @@
         <p id="ulineStatusText" class="order-status-text">Check the supplies needed, adjust quantities, then send to Discord.</p>
     </section>
 
-    <section id="generatedDate" class="generated-date"></section>
-
-    <section id="summary" class="summary-banner"></section>
+    <div class="workspace-results-bar">
+        <p id="summary" class="summary-banner" role="status"></p>
+        <p id="generatedDate" class="generated-date"></p>
+    </div>
 
     <section id="copyNotice" class="copy-notice no-print" aria-live="polite"></section>
 
     <section id="tableContainer" class="table-wrapper"></section>
 
     <footer class="app-footer no-print">
-        Syncventory&trade; v1.31d &copy; 2026 Shane W.
+        Syncventory&trade; v2.1 &copy; 2026 Shane W.
     </footer>
-</div>
+</main>
 
-<section id="landingOverlay" class="landing-overlay no-print" aria-labelledby="landingTitle">
+<section id="landingOverlay" class="landing-overlay no-print" role="dialog" aria-modal="true" aria-labelledby="landingTitle" aria-describedby="landingDescription">
     <div class="landing-panel">
         <div class="landing-brand">
             <img class="landing-logo" src="Syncventory.ico" alt="" aria-hidden="true">
             <div>
-                <p class="eyebrow">Inventory command center</p>
+                <p class="eyebrow">Cloud 9 operations</p>
                 <h2 id="landingTitle">Syncventory</h2>
             </div>
         </div>
-        <p class="landing-copy">Choose the tool you need. Each workspace is built around one inventory job so reports stay clean and easy to send.</p>
+        <div class="landing-intro">
+            <p id="landingDescription" class="landing-copy">One place to review stock, prepare orders, move inventory, and close out cash.</p>
+            <span class="landing-workspace-count">6 focused workspaces</span>
+        </div>
         <div class="landing-tool-grid">
-            <button class="landing-tool-card" type="button" data-mode="negative">
+            <button class="landing-tool-card" type="button" data-mode="negative" data-tool-icon="−">
                 <span>Negative Report</span>
                 <small>Find items below zero and prepare a recount sheet.</small>
             </button>
-            <button class="landing-tool-card" type="button" data-mode="allByCategory">
+            <button class="landing-tool-card" type="button" data-mode="allByCategory" data-tool-icon="≡">
                 <span>Full Inventory</span>
                 <small>Browse all items by category and review stock counts.</small>
             </button>
-            <button class="landing-tool-card" type="button" data-mode="orderHelper">
+            <button class="landing-tool-card" type="button" data-mode="orderHelper" data-tool-icon="↗">
                 <span>Order Helper</span>
                 <small>Build vendor orders from sales, stock, and invoice details.</small>
             </button>
-            <button class="landing-tool-card" type="button" data-mode="warehouseOrder">
+            <button class="landing-tool-card" type="button" data-mode="warehouseOrder" data-tool-icon="⇄">
                 <span>Warehouse Ordering</span>
                 <small>Create warehouse purchase orders and store transfer CSVs.</small>
             </button>
-            <button class="landing-tool-card" type="button" data-mode="ulineOrder">
+            <button class="landing-tool-card" type="button" data-mode="ulineOrder" data-tool-icon="□">
                 <span>Uline Orders</span>
                 <small>Build store supply checklists and send them to Discord.</small>
             </button>
-            <a class="landing-tool-card landing-tool-link" href="cash-reconciliation.html">
+            <a class="landing-tool-card landing-tool-link" href="cash-reconciliation.html" data-tool-icon="$">
                 <span>Cash Reconciliation</span>
                 <small>Compare cash expected with closing drawer amounts.</small>
             </a>
@@ -672,7 +688,7 @@
     </section>
 </div>
 
-<script src="syncventory-settings.js?v=20260528-warehouse-save-ping"></script>
-<script src="script.js?v=20260819-v1.31d-direct-discord"></script>
+<script src="syncventory-settings.js?v=20261201-v2.0-refresh-b"></script>
+<script src="script.js?v=2.1"></script>
 </body>
 </html>

@@ -529,13 +529,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const importSettingsBtn = document.getElementById('importSettingsBtn');
     const importSettingsInput = document.getElementById('importSettingsInput');
     const settingsBackupStatus = document.getElementById('settingsBackupStatus');
-    const modeButtons = Array.from(document.querySelectorAll('.mode-btn'));
+    const modeButtons = Array.from(document.querySelectorAll('.mode-btn[data-mode]'));
+    const appShell = document.getElementById('mainContent');
+    const mainTitle = document.getElementById('mainTitle');
+    const workspaceHome = document.getElementById('workspaceHome');
+    const workspaceDescription = document.getElementById('workspaceDescription');
     const menuToggle = document.getElementById('menuToggle');
     const menuClose = document.getElementById('menuClose');
     const sideMenu = document.getElementById('sideMenu');
     const sideOverlay = document.getElementById('sideOverlay');
     const landingOverlay = document.getElementById('landingOverlay');
-    const landingToolButtons = Array.from(document.querySelectorAll('.landing-tool-card'));
+    const landingToolButtons = Array.from(document.querySelectorAll('.landing-tool-card[data-mode]'));
     const confirmDialog = document.getElementById('confirmDialog');
     const confirmDialogTitle = document.getElementById('confirmDialogTitle');
     const confirmDialogMessage = document.getElementById('confirmDialogMessage');
@@ -543,6 +547,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const confirmDialogCancel = document.getElementById('confirmDialogCancel');
     const themeToggle = document.getElementById('themeToggle');
     const themeToggleText = document.getElementById('themeToggleText');
+
+    sideMenu.inert = true;
     const categoryFilter = document.getElementById('categoryFilter');
     const searchInput = document.getElementById('searchInput');
     const reportControlTools = document.getElementById('reportControlTools');
@@ -558,7 +564,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const clearBtn = document.getElementById('clearBtn');
     const tableContainer = document.getElementById('tableContainer');
     const summary = document.getElementById('summary');
-    const reportTitle = document.getElementById('reportTitle');
+    const reportContext = document.getElementById('reportContext');
+    const reportStore = document.getElementById('reportStore');
     const reportMeta = document.getElementById('reportMeta');
     const generatedDate = document.getElementById('generatedDate');
     const printReportTitle = document.getElementById('printReportTitle');
@@ -738,19 +745,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const dateStr = now.toLocaleString(); // full timestamp
         const printDateStr = now.toLocaleDateString();
 
-        if (cleanStore) {
-            reportTitle.textContent = `${getReportLabel(activeMode)} - ${cleanStore}`;
-        } else {
-            reportTitle.textContent = getReportLabel(activeMode);
-        }
-
-        if (fileName) {
-            reportMeta.textContent = `File: ${fileName}`;
-        } else {
-            reportMeta.textContent = '';
-        }
+        mainTitle.textContent = getReportLabel(activeMode);
+        reportContext.hidden = !cleanStore && !fileName;
+        reportStore.hidden = !cleanStore;
+        reportStore.textContent = cleanStore;
+        reportMeta.hidden = !fileName;
+        reportMeta.textContent = fileName || '';
 
         generatedDate.textContent = `Generated: ${dateStr}`;
+        generatedDate.hidden = !totalRows || activeMode === 'ulineOrder';
         printReportTitle.textContent = getPrintReportTitle(activeMode);
         printStoreName.textContent = cleanStore || '';
         printGeneratedDate.textContent = printDateStr;
@@ -799,7 +802,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return 'Order Helper';
         }
         if (mode === 'transferHelper') {
-            return 'Transfer Helper';
+            return 'Store Transfers';
         }
         if (mode === 'warehouseOrder') {
             return 'Warehouse Ordering';
@@ -838,7 +841,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function getUploaderPrompt(mode = currentMode) {
         if (mode === 'orderHelper') {
-            return 'Drop order CSV here or click to browse';
+            return 'Choose a sales and stock CSV';
         }
         if (mode === 'transferHelper') {
             return 'Use the two Transfer Helper upload boxes below';
@@ -849,7 +852,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (mode === 'ulineOrder') {
             return 'Use the Uline checklist below';
         }
-        return 'Drop CSV here or click to browse';
+        return 'Choose an inventory CSV';
     }
 
     function syncCurrentFileForMode(mode = currentMode) {
@@ -2893,17 +2896,13 @@ document.addEventListener('DOMContentLoaded', () => {
             nameWrap.appendChild(minLabel);
             row.appendChild(nameWrap);
 
-            const minimum = document.createElement('span');
-            minimum.className = 'uline-minimum-pill';
-            minimum.textContent = `Min ${formatOrderQty(item.minimum)}`;
-            row.appendChild(minimum);
-
             const qtyWrap = document.createElement('label');
             qtyWrap.className = 'uline-qty-field';
             const qtyLabel = document.createElement('span');
             qtyLabel.textContent = 'Order qty';
             const qtyInput = document.createElement('input');
             qtyInput.type = 'number';
+            qtyInput.setAttribute('aria-label', `Order quantity for ${item.name}`);
             qtyInput.min = '0';
             qtyInput.step = '1';
             qtyInput.value = item.qty ? formatOrderQty(item.qty) : '';
@@ -4936,11 +4935,20 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function setMenuOpen(isOpen) {
+        const wasOpen = sideMenu.classList.contains('open');
         sideMenu.classList.toggle('open', isOpen);
         sideMenu.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+        sideMenu.inert = !isOpen;
         menuToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         sideOverlay.hidden = !isOpen;
         sideOverlay.classList.toggle('open', isOpen);
+        document.body.classList.toggle('menu-open', isOpen);
+
+        if (isOpen) {
+            menuClose.focus({ preventScroll: true });
+        } else if (wasOpen && sideMenu.contains(document.activeElement)) {
+            menuToggle.focus({ preventScroll: true });
+        }
     }
 
     function hideLandingOverlay() {
@@ -4952,7 +4960,10 @@ document.addEventListener('DOMContentLoaded', () => {
         landingOverlay.classList.add('is-hiding');
         window.setTimeout(() => {
             landingOverlay.hidden = true;
+            landingOverlay.inert = true;
             landingOverlay.classList.remove('is-hiding');
+            appShell.inert = false;
+            mainTitle.focus({ preventScroll: true });
         }, 320);
     }
 
@@ -4961,14 +4972,27 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        appShell.inert = true;
+        landingOverlay.inert = false;
         landingOverlay.hidden = false;
         window.setTimeout(() => {
             landingOverlay.classList.add('is-visible');
+            landingToolButtons[0]?.focus({ preventScroll: true });
         }, 120);
     }
 
     function setMode(mode) {
         currentMode = mode;
+        appShell.dataset.workspace = mode;
+        const descriptions = {
+            negative: 'Find stock below zero and prepare a recount sheet.',
+            allByCategory: 'Browse stock by category, product name, or SKU.',
+            orderHelper: 'Prepare vendor orders using sales and stock on hand.',
+            transferHelper: 'Match sending-store stock with receiving-store demand.',
+            warehouseOrder: 'Prepare purchase orders and replenish stores from the warehouse.',
+            ulineOrder: 'Track monthly supply needs and send a checklist to Discord.'
+        };
+        workspaceDescription.textContent = descriptions[mode];
         syncCurrentFileForMode(currentMode);
         const isNegativeMode = currentMode === 'negative';
         const isOrderMode = currentMode === 'orderHelper';
@@ -5743,6 +5767,8 @@ document.addEventListener('DOMContentLoaded', () => {
         button.addEventListener('click', () => {
             setMode(button.dataset.mode);
             setMenuOpen(false);
+            mainTitle.focus();
+            window.scrollTo(0, 0);
         });
     });
 
@@ -5757,6 +5783,8 @@ document.addEventListener('DOMContentLoaded', () => {
     menuToggle.addEventListener('click', () => {
         setMenuOpen(true);
     });
+
+    workspaceHome.addEventListener('click', showLandingOverlay);
 
     menuClose.addEventListener('click', () => {
         setMenuOpen(false);
