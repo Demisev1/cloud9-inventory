@@ -1,205 +1,153 @@
 (function() {
     'use strict';
-    const C = ScheduleCore, $ = id => document.getElementById(id);
-    const key = 'syncventoryWeeklyScheduleV1';
-    const today = () => C.dateKey(new Date());
-    let state = C.initial(), storageOK = true, weekKey = C.weekStart(today()), mode = 'scheduled';
-    let editorDay = null;
-    const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,9);
-    const message = text => { $('status').textContent = text + (storageOK ? '' : ' Changes could not be saved in this browser. Export a backup.'); };
+    const C=ScheduleCore, $=id=>document.getElementById(id);
+    const key='syncventoryWeeklyScheduleV1';
+    const today=()=>C.dateKey(new Date()), current=C.weekStart(today());
+    const days=['Wednesday','Thursday','Friday','Saturday','Sunday','Monday','Tuesday'];
+    let state=C.initial(), weekKey=current, storageOK=true;
+    const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
     function validate(s) {
         return s && [1,2].includes(s.version) && Array.isArray(s.employees) && Array.isArray(s.presets) &&
-            s.template && typeof s.template==='object' && s.weeks && typeof s.weeks==='object' &&
-            s.employees.every(e=>e && typeof e.id==='string' && typeof e.name==='string') &&
-            s.presets.every(p=>p && typeof p.id==='string' && typeof p.name==='string') &&
+            s.template && s.weeks && s.employees.every(e=>e && typeof e.id==='string' && typeof e.name==='string') &&
             Object.values(s.weeks).every(w=>w && w.rows && Object.values(w.rows).every(days=>
-                Array.isArray(days) && days.length===7 && days.every(d=>d && Array.isArray(d.shifts) &&
-                    (!d.actual || Number.isFinite(d.actual.hours) && d.actual.hours>=0))));
+                Array.isArray(days) && days.length===7 && days.every(d=>d && Array.isArray(d.shifts))));
     }
-    try {
-        const raw = localStorage.getItem(key);
-        if(raw) {
-            const parsed=JSON.parse(raw);
-            if(!validate(parsed)) throw Error('Invalid saved schedule');
-            state=C.migrate(parsed,today());
-            const needsOptions=!state.extraShiftOptionsAdded;
-            C.ensureShiftOptions(state);
-            if(parsed.version===1 || needsOptions) localStorage.setItem(key,JSON.stringify(state));
+    function prepare(s) {
+        s=C.migrate(s,today()); C.ensureShiftOptions(s);
+        if(!s.scheduleChangesMigrated) {
+            for(const [k,w] of Object.entries(s.weeks)) for(const [id,days] of Object.entries(w.rows))
+                days.forEach((d,i)=>{
+                    if(d.actual?.reason==='Called Out' && !s.exceptions?.[k]?.[id]?.[i])
+                        C.weeklyChange(s,k,id,i,{shifts:[],reason:'Called out'});
+                });
+            s.scheduleChangesMigrated=true;
         }
-    } catch(e) { storageOK=false; message('Could not load saved schedule. Export or import a backup before saving changes.'); }
-    C.ensureShiftOptions(state);
+        return s;
+    }
+    function message(t) { $('status').textContent=t+(storageOK?'':' Changes could not be saved. Export a backup.'); }
+    try {
+        const raw=localStorage.getItem(key);
+        if(raw) {
+            const data=JSON.parse(raw);
+            if(!validate(data)) throw Error('Invalid schedule');
+            const needsSave=!data.scheduleChangesMigrated || data.version===1;
+            state=prepare(data);
+            if(needsSave) localStorage.setItem(key,JSON.stringify(state));
+        } else state=prepare(state);
+    } catch(e) { storageOK=false; message('Could not load the saved schedule.'); }
     try { document.body.classList.toggle('dark-mode',localStorage.getItem('syncventoryTheme')==='dark'); } catch(e) {}
     function save() {
-        try { localStorage.setItem(key,JSON.stringify(state)); storageOK=true; }
-        catch(e) { storageOK=false; }
-        message(storageOK?'Saved on this device.':'');
+        try { localStorage.setItem(key,JSON.stringify(state)); storageOK=true; } catch(e) { storageOK=false; }
+        message('Schedule saved.');
     }
     function week() { return C.ensureWeek(state,weekKey); }
     function employees() {
         const rows=week().rows;
-        for(const e of state.employees.filter(e=>e.active)) if(!rows[e.id]) rows[e.id]=Array.from({length:7},()=>({shifts:[]}));
+        for(const e of state.employees.filter(e=>e.active))
+            if(!rows[e.id]) rows[e.id]=Array.from({length:7},()=>({shifts:[]}));
         return state.employees.filter(e=>rows[e.id]);
     }
-    const dateLabel = k => C.dateFrom(k).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
     function timeLabel(t) {
         if(!/^\d\d:\d\d$/.test(t||'')) return '';
         const [h,m]=t.split(':').map(Number);
         return (h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' AM':' PM');
     }
     function shiftLabel(s) {
-        if(Number.isFinite(s.hours)) return C.format(s.hours)+' h';
-        const startDay=Number(s.startOffset||0), endDay=Number(s.endOffset||0);
-        return timeLabel(s.start)+(startDay?' (next day)':'')+' – '+timeLabel(s.end)+
-            (endDay && !startDay?' (next day)':'');
+        if(Number.isFinite(s.hours)) return 'Hours only';
+        return timeLabel(s.start)+(s.startOffset?' (next day)':'')+' - '+timeLabel(s.end)+
+            (s.endOffset && !s.startOffset?' (next day)':'');
     }
+    function name(id) { return state.employees.find(e=>e.id===id)?.name || ''; }
     function render() {
-        const w=week(), people=employees();
-        $('weekLabel').textContent=dateLabel(weekKey)+' – '+dateLabel(C.addDays(weekKey,6))+', '+C.dateFrom(C.addDays(weekKey,6)).getFullYear();
-        $('viewHelp').textContent=mode==='scheduled'?'Select a day to edit the recurring schedule. Changes repeat every week.':'Select a day to review actual hours or record a callout for this week only.';
-        let html='<table class="schedule-table"><thead><tr><th scope="col">Employee</th>';
-        for(let i=0;i<7;i++) html+='<th scope="col">'+esc(dateLabel(C.addDays(weekKey,i)))+'</th>';
-        html+='<th scope="col">Weekly total</th></tr></thead><tbody>';
-        const daily=Array.from({length:7},()=>({scheduled:0,actual:0}));
-        let scheduled=0, actual=0;
-        for(const e of people) {
-            const days=w.rows[e.id], t=C.totals(days);
-            scheduled+=t.scheduled; actual+=t.actual;
+        const distance=Math.round((C.dateFrom(weekKey)-C.dateFrom(current))/604800000);
+        $('weekLabel').textContent=distance===0?'This week':distance===1?'Next week':distance===-1?'Last week':
+            Math.abs(distance)+' weeks '+(distance>0?'ahead':'ago');
+        let html='<table class="schedule-table"><thead><tr><th scope="col">Employee</th>'+
+            days.map(d=>'<th scope="col">'+d+'</th>').join('')+'</tr></thead><tbody>';
+        for(const e of employees()) {
             html+='<tr><th scope="row">'+esc(e.name)+(e.active?'':' (inactive)')+'</th>';
-            days.forEach((d,i)=>{
-                const p=C.planned(d), a=C.actual(d);
-                daily[i].scheduled+=p; daily[i].actual+=a;
-                const changed=mode==='actual' && a!==p;
-                let label=mode==='actual'?C.format(a)+' h':(d.shifts.length?d.shifts.map(s=>esc(shiftLabel(s))).join('<br>'):'OFF');
-                let sub=mode==='actual'?(d.actual?'Reviewed':'Estimate'):C.format(p)+' h';
-                html+='<td class="'+(changed?'changed':'')+'"><button type="button" data-person="'+esc(e.id)+'" data-day="'+i+'" aria-label="'+esc(e.name+' '+dateLabel(C.addDays(weekKey,i))+' edit')+'">'+label+'<small>'+sub+'</small></button></td>';
+            days.forEach((day,i)=>{
+                const result=C.effectiveShift(state,weekKey,e.id,i), change=result.change;
+                const label=result.shifts.length?result.shifts.map(s=>esc(shiftLabel(s))).join('<br>'):'OFF';
+                let note=change?(change.reason+(change.coverId?' · Covered by '+name(change.coverId):'')):'';
+                if(result.covers.length) note+=(note?' · ':'')+'Covering '+result.covers.map(name).join(', ');
+                html+='<td class="'+(note?'changed':'')+'"><button type="button" data-person="'+esc(e.id)+'" data-day="'+i+'" aria-label="'+esc(e.name+' '+day+' edit')+'">'+
+                    label+(note?'<small>'+esc(note)+'</small>':'')+'</button></td>';
             });
-            html+='<td class="'+(t[mode]>40?'over':'')+'">'+C.format(t[mode])+' h';
-            html+='<small>Scheduled '+C.format(t.scheduled)+' · Actual '+C.format(t.actual)+' · Δ '+C.format(t.actual-t.scheduled)+'</small>';
-            html+='</td></tr>';
+            html+='</tr>';
         }
-        html+='<tr><th scope="row">Daily total</th>'+daily.map(d=>'<td>'+C.format(d[mode])+' h</td>').join('')+'<td>'+C.format(mode==='actual'?actual:scheduled)+' h</td></tr></tbody></table>';
-        $('grid').innerHTML=html;
-        $('summary').innerHTML=['Scheduled '+C.format(scheduled)+' h','Actual '+C.format(actual)+' h','Difference '+C.format(actual-scheduled)+' h'].map(x=>'<span>'+esc(x)+'</span>').join('');
-        const c=C.coverage(w,state.weeks[C.addDays(weekKey,-7)]), names=id=>state.employees.find(e=>e.id===id)?.name || id;
-        const gapText=([a,b])=>{
-            const stamp=n=>dateLabel(C.addDays(weekKey,Math.floor(n/1440)))+' '+timeLabel(String(Math.floor(n%1440/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0'));
-            return stamp(a)+' – '+stamp(b);
-        };
-        $('coverage').innerHTML='<h3>Schedule coverage</h3>'+
-            (c.overlaps.length?'<p class="over">Overlapping shifts for '+esc(c.overlaps.map(names).join(', '))+'.</p>':'')+
-            (c.gaps.length?'<details><summary>'+c.gaps.length+' coverage gap(s)</summary><ul>'+c.gaps.map(g=>'<li>'+esc(gapText(g))+'</li>').join('')+'</ul></details>':'<p>No gaps in scheduled timed shifts.</p>')+
-            '<small>Hours-only entries do not count toward coverage. Week boundaries are checked within this week.</small>';
+        $('grid').innerHTML=html+'</tbody></table>';
     }
     function openDialog(html) {
         $('dialogContent').innerHTML=html;
         if(!$('editor').open) $('editor').showModal();
     }
-    function close() { $('editor').close(); editorDay=null; }
+    function close() { $('editor').close(); }
     $('closeDialog').onclick=close;
-    $('editor').addEventListener('close',()=>{editorDay=null;});
-    function changed() { save(); render(); }
     function openDay(id,i) {
-        editorDay={id,i};
-        const e=state.employees.find(p=>p.id===id), d=week().rows[id][i], date=C.addDays(weekKey,i);
-        const choices=C.availablePresets(state.presets,date);
-        if(mode==='scheduled') {
-            let shifts=C.clone(d.shifts);
-            function draw() {
-                openDialog('<h2 id="dialogTitle">'+esc(e.name+' · '+dateLabel(date))+'</h2>'+
-                    '<label>Shift preset<select id="presetChoice"><option value="">Choose a preset</option>'+choices.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name+' · '+shiftLabel(p))+'</option>').join('')+'</select></label>'+
-                    '<div class="schedule-actions"><button id="addPreset">Add preset</button><button id="addCustom">Add custom time</button><button id="addHours">Add hours only</button><button id="offDay">OFF</button></div>'+
-                    '<div id="shiftList">'+shifts.map((s,n)=>'<div class="schedule-item"><strong>Shift '+(n+1)+'</strong>'+
-                        (Number.isFinite(s.hours)?'<label>Hours<input data-index="'+n+'" data-field="hours" type="number" min="0" max="48" step="any" value="'+esc(s.hours)+'"></label>':
-                        '<div class="schedule-fields">'+['start','end'].map(f=>'<label>'+f+'<input data-index="'+n+'" data-field="'+f+'" type="time" value="'+esc(s[f])+'"></label>').join('')+
-                        ['startOffset','endOffset'].map(f=>'<label>'+(f==='startOffset'?'Start date':'End date')+'<select data-index="'+n+'" data-field="'+f+'">'+[0,1].map(v=>'<option value="'+v+'" '+((s[f]||0)===v?'selected':'')+'>'+esc(dateLabel(C.addDays(date,v)))+'</option>').join('')+'</select></label>').join('')+'</div>')+
-                        '<button class="danger" data-remove="'+n+'">Remove shift</button></div>').join('')+'</div>'+
-                    '<p id="editError" role="alert"></p><button id="saveDay">Save day</button>');
-                $('presetChoice').onchange=()=>{};
-                $('addPreset').onclick=()=>{const p=choices.find(x=>x.id===$('presetChoice').value); if(p){shifts.push(C.clone(p));draw();}};
-                $('addCustom').onclick=()=>{shifts.push({start:'08:00',end:'16:00',startOffset:0,endOffset:0});draw();};
-                $('addHours').onclick=()=>{shifts.push({hours:8});draw();};
-                $('offDay').onclick=()=>{shifts=[];draw();};
-                $('shiftList').querySelectorAll('[data-field]').forEach(el=>el.onchange=()=>{
-                    shifts[+el.dataset.index][el.dataset.field]=el.dataset.field==='hours'||el.dataset.field.endsWith('Offset')?Number(el.value):el.value;
-                });
-                $('shiftList').querySelectorAll('[data-remove]').forEach(el=>el.onclick=()=>{shifts.splice(+el.dataset.remove,1);draw();});
-                $('saveDay').onclick=()=>{
-                    if(shifts.some(s=>Number.isFinite(s.hours)?s.hours<0||s.hours>48:!C.validShift(s))) { $('editError').textContent='Enter valid times and dates, with the end after the start.'; return; }
-                    d.shifts=shifts;
-                    if(e.active) C.recurringDay(state,id,i,shifts,weekKey,today());
-                    close(); changed();
-                };
-            }
-            draw();
-        } else {
-            const p=C.planned(d), a=d.actual;
-            let hours=C.actual(d), start=a?.start || d.shifts.find(s=>s.start)?.start || '08:00',
-                end=a?.end || [...d.shifts].reverse().find(s=>s.end)?.end || '16:00',
-                offset=a?.offset ?? ([...d.shifts].reverse().find(s=>s.end)?.endOffset || 0);
-            openDialog('<h2 id="dialogTitle">'+esc(e.name+' · '+dateLabel(date))+'</h2><p>Scheduled '+C.format(p)+' h · '+(a?'Reviewed':'Estimate')+'</p>'+
-                '<label>Actual daily hours<input id="actualHours" type="number" min="0" max="48" step="any" value="'+hours+'"></label>'+
-                '<div class="schedule-actions">'+[-1,-.5,-.25,.25,.5,1].map(n=>'<button data-add="'+n+'">'+(n>0?'+':'')+C.format(n*60)+' min</button>').join('')+'</div>'+
-                '<details><summary>Enter clock-in and clock-out</summary><div class="schedule-fields"><label>Clock in<input id="clockIn" type="time" value="'+esc(start)+'"></label><label>Clock out<input id="clockOut" type="time" value="'+esc(end)+'"></label><label>Clock out date<select id="clockOffset"><option value="0">Same day</option><option value="1" '+(offset?'selected':'')+'>Next day</option></select></label></div><button id="calcClock">Calculate hours</button></details>'+
-                '<label>Adjustment<select id="reason">'+['','Called Out','Left Early','Stayed Late','Covered a Shift'].map(r=>'<option '+(a?.reason===r?'selected':'')+' value="'+esc(r)+'">'+esc(r||'None')+'</option>').join('')+'</select></label>'+
-                '<label>Notes<textarea id="notes">'+esc(a?.notes||'')+'</textarea></label><p id="editError" role="alert"></p>'+
-                '<div class="schedule-actions"><button id="saveDay">Save actual hours</button><button id="resetActual">Reset to Scheduled Hours</button></div>');
-            let clockCalculated = false;
-            $('actualHours').oninput=()=>{clockCalculated=false;};
-            document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{clockCalculated=false;$('actualHours').value=Math.max(0,Number($('actualHours').value)+Number(b.dataset.add));});
-            $('reason').onchange=()=>{if($('reason').value==='Called Out') $('actualHours').value=0;};
-            $('calcClock').onclick=()=>{
-                const s={start:$('clockIn').value,end:$('clockOut').value,startOffset:0,endOffset:Number($('clockOffset').value)};
-                if(!C.validShift(s)){ $('editError').textContent='Clock-out must follow clock-in.'; return; }
-                $('actualHours').value=C.duration(s); clockCalculated=true; $('editError').textContent='';
-            };
-            $('saveDay').onclick=()=>{
-                const h=Number($('actualHours').value);
-                if($('actualHours').value==='' || !Number.isFinite(h) || h<0 || h>48){$('editError').textContent='Enter hours between 0 and 48.';return;}
-                d.actual={hours:h,reason:$('reason').value,notes:$('notes').value};
-                if(clockCalculated) Object.assign(d.actual,{start:$('clockIn').value,end:$('clockOut').value,offset:Number($('clockOffset').value)});
-                else if(a && h===a.hours && a.start) Object.assign(d.actual,{start:a.start,end:a.end,offset:a.offset});
-                close(); changed();
-            };
-            $('resetActual').onclick=()=>{delete d.actual;close();changed();};
+        const d=week().rows[id][i], previous=state.exceptions?.[weekKey]?.[id]?.[i];
+        const choices=C.availablePresets(state.presets,C.addDays(weekKey,i));
+        const options='<option value="keep">Keep current shift</option><option value="off">OFF</option>'+
+            choices.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name+' · '+shiftLabel(p))+'</option>').join('')+
+            '<option value="custom">Custom shift</option>';
+        openDialog('<h2 id="dialogTitle">'+esc(name(id)+' · '+days[i])+'</h2>'+
+            '<label>Apply change to<select id="scope"><option value="regular">Regular schedule (every week)</option>'+
+            '<option value="week">This week only</option></select></label>'+
+            '<div id="weekOptions" hidden><label>Change type<select id="reason"><option value="Called out">Called out</option>'+
+            '<option value="Covered">Covered by someone</option><option value="Shift change">Shift change</option></select></label>'+
+            '<label id="coverLabel" hidden>Covering employee<select id="coverPerson"><option value="">Choose employee</option>'+
+            employees().filter(e=>e.active && e.id!==id).map(e=>'<option value="'+esc(e.id)+'">'+esc(e.name)+'</option>').join('')+'</select></label></div>'+
+            '<div id="shiftOptions"><label>Shift<select id="shiftChoice">'+options+'</select></label>'+
+            '<div id="customFields" hidden><div class="schedule-fields"><label>Start<input id="start" type="time" value="08:00"></label>'+
+            '<label>End<input id="end" type="time" value="16:00"></label></div>'+
+            '<label><input id="nextDay" type="checkbox"> Ends next day</label></div></div>'+
+            '<p id="editError" role="alert"></p><div class="schedule-actions"><button id="saveDay">Save shift</button>'+
+            '<button id="resetChange" type="button">Remove this week’s change</button></div>');
+        const scope=$('scope'), reason=$('reason');
+        function update() {
+            const weekly=scope.value==='week';
+            $('weekOptions').hidden=!weekly;
+            $('coverLabel').hidden=!weekly || reason.value!=='Covered';
+            $('shiftOptions').hidden=weekly && reason.value!=='Shift change';
+            $('customFields').hidden=$('shiftChoice').value!=='custom';
+            $('resetChange').hidden=!previous;
         }
+        if(previous) {
+            scope.value='week';
+            reason.value=previous.reason==='Covered'?'Covered':previous.reason==='Called out'?'Called out':'Shift change';
+            $('coverPerson').value=previous.coverId||'';
+        }
+        scope.onchange=reason.onchange=$('shiftChoice').onchange=update;
+        $('resetChange').onclick=()=>{C.weeklyChange(state,weekKey,id,i,null);save();close();render();};
+        $('saveDay').onclick=()=>{
+            const weekly=scope.value==='week', why=reason.value, choice=$('shiftChoice').value;
+            let shifts=C.clone(weekly && previous?previous.shifts:d.shifts);
+            if(!weekly || why==='Shift change') {
+                if(choice==='off') shifts=[];
+                else if(choice==='custom') {
+                    const start=$('start').value,end=$('end').value;
+                    const s={start,end,startOffset:0,endOffset:$('nextDay').checked?1:0};
+                    if(!C.validShift(s)) { $('editError').textContent='Enter a valid shift ending after it starts.'; return; }
+                    shifts=[s];
+                } else if(choice!=='keep') shifts=[C.clone(choices.find(p=>p.id===choice))];
+            }
+            if(weekly) {
+                const coverId=why==='Covered'?$('coverPerson').value:'';
+                if(why==='Covered' && !coverId) { $('editError').textContent='Choose who is covering.'; return; }
+                C.weeklyChange(state,weekKey,id,i,{shifts:why==='Shift change'?shifts:[],reason:why,coverId});
+            } else {
+                d.shifts=shifts;
+                if(state.employees.find(e=>e.id===id)?.active) C.recurringDay(state,id,i,shifts,weekKey,today());
+            }
+            save(); close(); render();
+        };
+        update();
     }
     $('grid').onclick=e=>{const b=e.target.closest('[data-person]');if(b)openDay(b.dataset.person,Number(b.dataset.day));};
-    function navigate(k) { weekKey=k; render(); }
-    $('prev').onclick=()=>navigate(C.addDays(weekKey,-7));
-    $('next').onclick=()=>navigate(C.addDays(weekKey,7));
-    $('current').onclick=()=>navigate(C.weekStart(today()));
-    document.querySelectorAll('[name=view]').forEach(r=>r.onchange=()=>{mode=r.value;render();});
-    $('saveDefault').onclick=()=>{C.applyRecurring(state,C.plannedRows(week()),weekKey,today());save();render();};
-    $('copyPrevious').onclick=()=>{
-        if(!confirm('Use the previous week’s shifts as the recurring schedule? Actual adjustments will be kept.'))return;
-        const prev=C.ensureWeek(state,C.addDays(weekKey,-7)), w=week(), plan=C.plannedRows(prev);
-        replacePlan(w,plan); changed();
-    };
-    function replacePlan(w,plan) {
-        for(const e of state.employees.filter(e=>e.active)) {
-            const days=w.rows[e.id] || Array.from({length:7},()=>({shifts:[]}));
-            days.forEach((d,i)=>{d.shifts=C.clone(plan[e.id]?.[i] || []);});
-            w.rows[e.id]=days;
-        }
-        C.applyRecurring(state,C.plannedRows(w),weekKey,today());
-    }
-    $('resetDefault').onclick=()=>{if(confirm('Restore the recurring schedule in this week?')){replacePlan(week(),state.template);changed();}};
-    $('clear').onclick=()=>{if(confirm('Clear the recurring schedule for current and future weeks? Actual adjustments will be kept.')){replacePlan(week(),{});changed();}};
-    async function copy(which) {
-        if(which==='actual' && C.totals(Object.values(week().rows).flat()).estimated &&
-            !confirm('Some actual hours are estimates. Copy them anyway?')) return;
-        const value=C.clipboard(employees(),week(),which);
-        try {
-            if(!navigator.clipboard?.writeText) throw Error('Clipboard unavailable');
-            await navigator.clipboard.writeText(value); message('Copied '+which+' hours.');
-        } catch(e) {
-            openDialog('<h2 id="dialogTitle">Copy hours manually</h2><p>Clipboard access is unavailable. Select and copy the text below.</p><textarea id="copyText" readonly rows="9">'+esc(value)+'</textarea>');
-            $('copyText').focus(); $('copyText').select(); message('Clipboard write failed.');
-        }
-    }
-    $('copyScheduled').onclick=()=>copy('scheduled');
-    $('copyActual').onclick=()=>copy('actual');
+    $('prev').onclick=()=>{weekKey=C.addDays(weekKey,-7);render();};
+    $('next').onclick=()=>{weekKey=C.addDays(weekKey,7);render();};
+    $('current').onclick=()=>{weekKey=current;render();};
     function manage() {
         openDialog('<h2 id="dialogTitle">Manage employees &amp; shifts</h2><h3>Employees</h3>'+
             state.employees.map((e,i)=>'<div class="schedule-item"><label>Name<input data-name="'+i+'" value="'+esc(e.name)+'"></label>'+
@@ -257,10 +205,11 @@
         $('importBackup').onchange=async ev=>{
             const file=ev.target.files[0]; if(!file)return;
             try { const data=JSON.parse(await file.text());if(!validate(data))throw Error();
-                if(confirm('Replace the schedule on this device with this backup?')){state=C.migrate(data,today());C.ensureShiftOptions(state);save();close();render();}
+                if(confirm('Replace the schedule on this device with this backup?')){state=C.migrate(data,today());save();close();render();}
             } catch(e){$('manageError').textContent='Could not import this schedule backup.';}
         };
     }
     $('manage').onclick=manage;
     render();
 })();
+

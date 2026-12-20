@@ -96,3 +96,14 @@ test('overnight and evening options are available every day in saved schedules',
     C.ensureShiftOptions(s);
     assert.ok(!s.presets.some(p=>p.id==='midnight'));
 });
+test('callouts and coverage affect only the selected week', () => {
+    const s=C.initial(), key='2026-12-16', next='2026-12-23';
+    C.recurringDay(s,'e0',0,[C.presets()[0]],key,'2026-12-20');
+    C.ensureWeek(s,key);
+    C.weeklyChange(s,key,'e0',0,{shifts:[],reason:'Covered',coverId:'e1'});
+    assert.equal(C.effectiveShift(s,key,'e0',0).shifts.length,0);
+    assert.equal(C.duration(C.effectiveShift(s,key,'e1',0).shifts[0]),8);
+    assert.equal(C.effectiveShift(s,next,'e0',0).shifts.length,1);
+    C.weeklyChange(s,key,'e0',0,null);
+    assert.equal(C.effectiveShift(s,key,'e0',0).shifts.length,1);
+});

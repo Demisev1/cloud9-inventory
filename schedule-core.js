@@ -101,6 +101,28 @@
             if(!w.rows[id].some(d=>d.shifts.length || d.actual)) delete w.rows[id];
         }
     }
+    function weeklyChange(state,key,id,index,change) {
+        if(!state.exceptions) state.exceptions={};
+        if(!state.exceptions[key]) state.exceptions[key]={};
+        if(!state.exceptions[key][id]) state.exceptions[key][id]={};
+        if(change) state.exceptions[key][id][index]=clone(change);
+        else delete state.exceptions[key][id][index];
+    }
+    function effectiveShift(state,key,id,index) {
+        const w=ensureWeek(state,key);
+        const change=state.exceptions?.[key]?.[id]?.[index];
+        const base=w.rows[id]?.[index]?.shifts || [];
+        let shifts=clone(change ? (change.shifts || []) : base);
+        const covers=[];
+        for(const [source,days] of Object.entries(state.exceptions?.[key] || {})) {
+            const entry=days[index];
+            if(entry?.coverId===id && source!==id) {
+                shifts.push(...clone(w.rows[source]?.[index]?.shifts || []));
+                covers.push(source);
+            }
+        }
+        return {shifts,change,covers};
+    }
     function migrate(state, today) {
         if(state.version===2) return state;
         if(state.version!==1) throw Error('Unsupported schedule version');
@@ -164,5 +186,5 @@
         if(end<10080) gaps.push([end,10080]);
         return {gaps,overlaps:[...new Set(overlaps)]};
     }
-    return {clone,dateKey,dateFrom,addDays,sunday,weekStart,presets,availablePresets,ensureShiftOptions,initial,minutes,interval,validShift,duration,planned,actual,makeWeek,ensureWeek,plannedRows,fromPlan,applyRecurring,recurringDay,deactivate,migrate,totals,format,clipboard,coverage};
+    return {clone,dateKey,dateFrom,addDays,sunday,weekStart,presets,availablePresets,ensureShiftOptions,initial,minutes,interval,validShift,duration,planned,actual,makeWeek,ensureWeek,plannedRows,fromPlan,applyRecurring,recurringDay,deactivate,weeklyChange,effectiveShift,migrate,totals,format,clipboard,coverage};
 });

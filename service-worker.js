@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'syncventory-';
-const CACHE_NAME = `${CACHE_PREFIX}v2.5-all-shifts`;
+const CACHE_NAME = `${CACHE_PREFIX}v2.6-simple-schedule`;
 const APP_SHELL = [
     './',
     './index.html',
