@@ -277,8 +277,7 @@
     .app .order-controls,
     .app .transfer-controls,
     .app .warehouse-store-panel,
-    .app .order-save-row,
-    .app .uline-add-panel {
+    .app .order-save-row{
         gap: 14px;
         border-color: var(--work-line);
         background: var(--work-inset);
@@ -359,40 +358,11 @@
         box-shadow: none;
     }
 
-    .app .uline-action-row {
-        align-items: end;
-    }
 
-    .app .uline-item {
-        grid-template-columns: 24px minmax(0, 1fr) minmax(68px, 100px) auto;
-        border-color: var(--work-line);
-        border-radius: 12px;
-    }
 
-    .app .uline-item.is-selected {
-        border-color: var(--work-focus);
-        background: var(--work-accent-soft);
-    }
 
-    .uline-remove-btn,
-    .uline-row-spacer {
-        grid-column: 4;
-    }
 
-    .uline-qty-field {
-        grid-column: 3;
-        min-width: 0;
-    }
 
-    .uline-qty-field input {
-        width: 100%;
-        min-width: 0;
-        padding: 5px;
-        border: 1px solid var(--work-line);
-        border-radius: 8px;
-        background: var(--work-inset);
-        color: var(--work-ink);
-    }
 
     .workspace-results-bar {
         margin-top: 16px;
@@ -535,20 +505,8 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .app .uline-item {
-        grid-template-columns: 22px minmax(0, 1fr) 66px;
-        gap: 8px;
-    }
 
-    .app .uline-item .uline-remove-btn {
-        grid-column: 2 / -1;
-        width: auto;
-        justify-self: start;
-    }
 
-    .uline-row-spacer {
-        display: none;
-    }
 
     .cash-workspace .summary-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));

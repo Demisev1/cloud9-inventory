@@ -1,6 +1,6 @@
 # Syncventory
 
-Syncventory is a browser-based operations toolkit for inventory reports, vendor orders, warehouse transfers, Uline supply lists, and cash reconciliation.
+Syncventory is a browser-based operations toolkit for inventory reports, vendor orders, warehouse transfers, and cash reconciliation.
 
 ## Run locally
 

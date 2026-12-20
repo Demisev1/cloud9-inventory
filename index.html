@@ -13,8 +13,8 @@
     <link rel="icon" href="Syncventory.ico">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="manifest" href="manifest.webmanifest">
-    <link rel="stylesheet" href="styles.css?v=20261201-v2.0-refresh-b">
-    <link rel="stylesheet" href="workspaces.css?v=2.1">
+    <link rel="stylesheet" href="styles.css?v=2.8">
+    <link rel="stylesheet" href="workspaces.css?v=2.8">
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
@@ -68,10 +68,6 @@
             <button class="mode-btn" type="button" data-mode="transferHelper">
                 <span>Store Transfers</span>
                 <small>Move stock between stores</small>
-            </button>
-            <button class="mode-btn" id="ulineOrderModeBtn" type="button" data-mode="ulineOrder">
-                <span>Uline Orders</span>
-                <small>Build supply checklist</small>
             </button>
             <a class="mode-btn mode-link" href="weekly-schedule.html">
                 <span>Weekly Schedule</span>
@@ -592,39 +588,6 @@
         <p id="warehouseStatusText" class="order-status-text">Upload a full inventory CSV and a low stock CSV to build a warehouse order.</p>
     </section>
 
-    <section id="ulineOrderPanel" class="order-helper-panel uline-order-panel no-print is-hidden" hidden>
-        <div class="order-helper-head">
-            <div>
-                <h2>Supply checklist</h2>
-            </div>
-        </div>
-        <div class="transfer-action-row uline-action-row">
-            <div class="field uline-store-field">
-                <label for="ulineStoreSelect">Store</label>
-                <select id="ulineStoreSelect"></select>
-            </div>
-            <button id="ulineDiscordBtn" type="button" disabled>Discord</button>
-            <button id="ulineClearBtn" class="secondary" type="button">Clear</button>
-        </div>
-        <div class="uline-add-panel">
-            <div class="field">
-                <label for="ulineNewItemName">Add item</label>
-                <input id="ulineNewItemName" type="text" placeholder="Supply item name">
-            </div>
-            <div class="field">
-                <label for="ulineNewItemQty">Minimum qty</label>
-                <input id="ulineNewItemQty" type="number" min="1" step="1" placeholder="Qty">
-            </div>
-            <button id="ulineAddItemBtn" class="secondary" type="button">Add Item</button>
-        </div>
-        <div class="field manager-notes-field uline-manager-notes-field">
-            <label for="ulineManagerNotesInput">Manager notes</label>
-            <textarea id="ulineManagerNotesInput" rows="2" placeholder="Optional notes for Discord..."></textarea>
-        </div>
-        <div id="ulineChecklist" class="uline-checklist" aria-live="polite"></div>
-        <p id="ulineStatusText" class="order-status-text">Check the supplies needed, adjust quantities, then send to Discord.</p>
-    </section>
-
     <div class="workspace-results-bar">
         <p id="summary" class="summary-banner" role="status"></p>
         <p id="generatedDate" class="generated-date"></p>
@@ -650,7 +613,7 @@
         </div>
         <div class="landing-intro">
             <p id="landingDescription" class="landing-copy">One place to review stock, prepare orders, move inventory, and close out cash.</p>
-            <span class="landing-workspace-count">7 focused workspaces</span>
+            <span class="landing-workspace-count">6 focused workspaces</span>
         </div>
         <div class="landing-tool-grid">
             <button class="landing-tool-card" type="button" data-mode="negative" data-tool-icon="−">
@@ -668,10 +631,6 @@
             <button class="landing-tool-card" type="button" data-mode="warehouseOrder" data-tool-icon="⇄">
                 <span>Warehouse Ordering</span>
                 <small>Create warehouse purchase orders and store transfer CSVs.</small>
-            </button>
-            <button class="landing-tool-card" type="button" data-mode="ulineOrder" data-tool-icon="□">
-                <span>Uline Orders</span>
-                <small>Build store supply checklists and send them to Discord.</small>
             </button>
             <a class="landing-tool-card landing-tool-link" href="weekly-schedule.html" data-tool-icon="▦">
                 <span>Weekly Schedule</span>
@@ -697,6 +656,6 @@
 </div>
 
 <script src="syncventory-settings.js?v=20261201-v2.0-refresh-b"></script>
-<script src="script.js?v=2.1"></script>
+<script src="script.js?v=2.2-no-uline"></script>
 </body>
 </html>

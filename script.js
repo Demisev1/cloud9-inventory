@@ -619,16 +619,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const warehouseSaveLabelInput = document.getElementById('warehouseSaveLabelInput');
     const savedWarehouseSelect = document.getElementById('savedWarehouseSelect');
     const warehouseSaveStatus = document.getElementById('warehouseSaveStatus');
-    const ulineOrderPanel = document.getElementById('ulineOrderPanel');
-    const ulineStoreSelect = document.getElementById('ulineStoreSelect');
-    const ulineDiscordBtn = document.getElementById('ulineDiscordBtn');
-    const ulineClearBtn = document.getElementById('ulineClearBtn');
-    const ulineNewItemName = document.getElementById('ulineNewItemName');
-    const ulineNewItemQty = document.getElementById('ulineNewItemQty');
-    const ulineAddItemBtn = document.getElementById('ulineAddItemBtn');
-    const ulineManagerNotesInput = document.getElementById('ulineManagerNotesInput');
-    const ulineChecklist = document.getElementById('ulineChecklist');
-    const ulineStatusText = document.getElementById('ulineStatusText');
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     const orderSalesMultiplier = document.getElementById('orderSalesMultiplier');
     const orderSafetyStock = document.getElementById('orderSafetyStock');
     const orderCasePack = document.getElementById('orderCasePack');
@@ -683,24 +683,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const orderCalculationInputs = new Set([orderSalesMultiplier, orderSafetyStock, orderCasePack]);
     const defaultOrderVendorNames = Array.from(new Set(Array.from(orderSourceInput.options).map(option => option.value).filter(Boolean)));
     let customOrderVendors = loadCustomOrderVendors();
-    const defaultUlineItems = [
-        ['Paper Towels', 30],
-        ['Toilet Paper', 40],
-        ['Centerpull Paper Towels', 6],
-        ['Trash Bags', 400],
-        ['Floor Cleaner', 4],
-        ['Multi Purpose Cleaner', 1],
-        ['Glass Cleaner', 1],
-        ['Bleach', 3],
-        ['Gloves', 2],
-        ['9x12 Blue Customer Bags (Small)', 500],
-        ['15x18 Blue Customer Bags (Large)', 500],
-        ['9x9x9 Boxes', 25],
-        ['6x6x6 Boxes', 25],
-        ['3" Packing Tape', 24],
-        ['Microfiber Rags', 12],
-        ['Mops Heads', 6]
-    ];
+    
 
     let currentFile = null;
     const csvFilesByTool = {
@@ -730,7 +713,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let warehouseLowStockFileName = '';
     let activeWarehouseProgressId = '';
     let activeOrderProgressId = '';
-    let ulineItems = createDefaultUlineItems();
+    
     let currentMode = 'negative';
     let selectedCategory = '__all__';
     let searchTerm = '';
@@ -753,7 +736,7 @@ document.addEventListener('DOMContentLoaded', () => {
         reportMeta.textContent = fileName || '';
 
         generatedDate.textContent = `Generated: ${dateStr}`;
-        generatedDate.hidden = !totalRows || activeMode === 'ulineOrder';
+        generatedDate.hidden = (!totalRows);
         printReportTitle.textContent = getPrintReportTitle(activeMode);
         printStoreName.textContent = cleanStore || '';
         printGeneratedDate.textContent = printDateStr;
@@ -775,11 +758,6 @@ document.addEventListener('DOMContentLoaded', () => {
             summary.textContent = itemCount
                 ? `Showing ${itemCount} warehouse order item(s) out of ${totalRows} product(s).`
                 : `No warehouse order items are selected out of ${totalRows} product(s).`;
-            summary.className = 'summary-banner';
-        } else if (activeMode === 'ulineOrder') {
-            summary.textContent = itemCount
-                ? `${itemCount} Uline supply item(s) selected.`
-                : 'Check the supplies needed, adjust quantities, then send to Discord.';
             summary.className = 'summary-banner';
         } else if (activeMode === 'allByCategory') {
             const filterText = selectedCategory === '__all__' ? '' : ` in ${selectedCategory}`;
@@ -807,9 +785,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (mode === 'warehouseOrder') {
             return 'Warehouse Ordering';
         }
-        if (mode === 'ulineOrder') {
-            return 'Uline Orders';
-        }
+        {}
         return mode === 'allByCategory' ? 'Full Inventory Reporting' : 'Negative Inventory Reporting';
     }
 
@@ -823,9 +799,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (mode === 'warehouseOrder') {
             return 'Warehouse Order';
         }
-        if (mode === 'ulineOrder') {
-            return 'Uline Order';
-        }
+        {}
         return mode === 'allByCategory' ? 'Full Inventory Report' : 'Negative Report';
     }
 
@@ -849,9 +823,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (mode === 'warehouseOrder') {
             return 'Use the two Warehouse Ordering upload boxes below';
         }
-        if (mode === 'ulineOrder') {
-            return 'Use the Uline checklist below';
-        }
+        {}
         return 'Choose an inventory CSV';
     }
 
@@ -2797,204 +2769,23 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
 
-    function createDefaultUlineItems() {
-        return defaultUlineItems.map(([name, minimum], index) => ({
-            id: `default-${index}`,
-            name,
-            minimum,
-            qty: minimum,
-            selected: false,
-            custom: false
-        }));
-    }
+    
 
-    function getUlineSelectableStores() {
-        const stores = storeNames.filter(store => normalizeOrderHeader(store) !== 'warehouse');
-        return stores.length ? stores : storeNames;
-    }
+    
 
-    function populateUlineStoreSelect(preferredStore = '') {
-        if (!ulineStoreSelect) {
-            return;
-        }
+    
 
-        const currentStore = ulineStoreSelect.value || preferredStore || getSelectedStoreName();
-        const stores = getUlineSelectableStores();
-        ulineStoreSelect.innerHTML = '';
-        stores.forEach(store => {
-            const option = document.createElement('option');
-            option.value = store;
-            option.textContent = store;
-            ulineStoreSelect.appendChild(option);
-        });
+    
 
-        const nextStore = stores.includes(currentStore) ? currentStore : stores[0] || '';
-        if (nextStore) {
-            ulineStoreSelect.value = nextStore;
-        }
-    }
+    
 
-    function getSelectedUlineItems() {
-        return ulineItems
-            .map(item => ({
-                ...item,
-                qty: Math.max(0, orderNumber(item.qty))
-            }))
-            .filter(item => item.selected && item.qty > 0);
-    }
+    
 
-    function updateUlineStatus() {
-        const selectedItems = getSelectedUlineItems();
-        const totalQty = selectedItems.reduce((sum, item) => sum + item.qty, 0);
-        const storeName = ulineStoreSelect ? ulineStoreSelect.value : getSelectedStoreName();
+    
 
-        if (ulineDiscordBtn) {
-            ulineDiscordBtn.disabled = !storeName || selectedItems.length === 0;
-        }
-        if (ulineStatusText) {
-            ulineStatusText.textContent = selectedItems.length
-                ? `${selectedItems.length} supply item(s) selected with ${formatOrderQty(totalQty)} total unit(s).`
-                : 'Check the supplies needed, adjust quantities, then send to Discord.';
-        }
+    
 
-        lastReport = { mode: 'ulineOrder', totalRows: ulineItems.length };
-        updateHeader(storeName || storeInput.value, null, selectedItems.length, ulineItems.length, 'ulineOrder');
-    }
-
-    function renderUlineOrders() {
-        if (!ulineChecklist) {
-            return;
-        }
-
-        populateUlineStoreSelect(ulineStoreSelect ? ulineStoreSelect.value : '');
-        ulineChecklist.innerHTML = '';
-
-        ulineItems.forEach(item => {
-            const row = document.createElement('div');
-            row.className = 'uline-item';
-            row.classList.toggle('is-selected', item.selected);
-            row.dataset.id = item.id;
-
-            const checkbox = document.createElement('input');
-            checkbox.type = 'checkbox';
-            checkbox.checked = item.selected;
-            checkbox.setAttribute('aria-label', `Select ${item.name}`);
-            checkbox.addEventListener('change', () => {
-                item.selected = checkbox.checked;
-                row.classList.toggle('is-selected', item.selected);
-                updateUlineStatus();
-            });
-            row.appendChild(checkbox);
-
-            const nameWrap = document.createElement('div');
-            nameWrap.className = 'uline-item-name';
-            const strong = document.createElement('strong');
-            strong.textContent = item.name;
-            const minLabel = document.createElement('span');
-            minLabel.textContent = `Minimum order ${formatOrderQty(item.minimum)}`;
-            nameWrap.appendChild(strong);
-            nameWrap.appendChild(minLabel);
-            row.appendChild(nameWrap);
-
-            const qtyWrap = document.createElement('label');
-            qtyWrap.className = 'uline-qty-field';
-            const qtyLabel = document.createElement('span');
-            qtyLabel.textContent = 'Order qty';
-            const qtyInput = document.createElement('input');
-            qtyInput.type = 'number';
-            qtyInput.setAttribute('aria-label', `Order quantity for ${item.name}`);
-            qtyInput.min = '0';
-            qtyInput.step = '1';
-            qtyInput.value = item.qty ? formatOrderQty(item.qty) : '';
-            qtyInput.placeholder = formatOrderQty(item.minimum);
-            qtyInput.addEventListener('input', () => {
-                const qty = Math.max(0, orderNumber(qtyInput.value));
-                item.qty = qty;
-                item.selected = qty > 0;
-                checkbox.checked = item.selected;
-                row.classList.toggle('is-selected', item.selected);
-                updateUlineStatus();
-            });
-            qtyInput.addEventListener('change', () => {
-                const qty = Math.max(0, orderNumber(qtyInput.value));
-                item.qty = qty || item.minimum;
-                item.selected = qty > 0;
-                qtyInput.value = item.qty ? formatOrderQty(item.qty) : '';
-                checkbox.checked = item.selected;
-                row.classList.toggle('is-selected', item.selected);
-                updateUlineStatus();
-            });
-            qtyWrap.appendChild(qtyLabel);
-            qtyWrap.appendChild(qtyInput);
-            row.appendChild(qtyWrap);
-
-            if (item.custom) {
-                const removeButton = document.createElement('button');
-                removeButton.className = 'uline-remove-btn secondary';
-                removeButton.type = 'button';
-                removeButton.textContent = 'Remove';
-                removeButton.addEventListener('click', () => {
-                    ulineItems = ulineItems.filter(current => current.id !== item.id);
-                    renderUlineOrders();
-                    showNotice(`${item.name} removed.`);
-                });
-                row.appendChild(removeButton);
-            } else {
-                const spacer = document.createElement('span');
-                spacer.className = 'uline-row-spacer';
-                row.appendChild(spacer);
-            }
-
-            ulineChecklist.appendChild(row);
-        });
-
-        updateUlineStatus();
-    }
-
-    function addCustomUlineItem() {
-        const name = ulineNewItemName.value.replace(/\s+/g, ' ').trim();
-        const minimum = Math.max(1, orderNumber(ulineNewItemQty.value) || 1);
-
-        if (!name) {
-            showNotice('Enter the supply item name first.');
-            ulineNewItemName.focus();
-            return;
-        }
-
-        ulineItems.push({
-            id: `custom-${Date.now()}-${Math.random().toString(16).slice(2)}`,
-            name,
-            minimum,
-            qty: minimum,
-            selected: true,
-            custom: true
-        });
-        ulineNewItemName.value = '';
-        ulineNewItemQty.value = '';
-        renderUlineOrders();
-        showNotice(`${name} added to Uline checklist.`);
-    }
-
-    function resetUlineOrders() {
-        ulineItems = createDefaultUlineItems();
-        if (ulineNewItemName) {
-            ulineNewItemName.value = '';
-        }
-        if (ulineNewItemQty) {
-            ulineNewItemQty.value = '';
-        }
-        clearManagerNotes('ulineOrder');
-        renderUlineOrders();
-        showNotice('Uline checklist cleared.');
-    }
-
-    function buildUlineDiscordContent(storeName) {
-        const lines = getSelectedUlineItems().map(item => {
-            const customText = item.custom ? ' custom' : '';
-            return `- ${item.name}: ${formatOrderQty(item.qty)} (min ${formatOrderQty(item.minimum)}${customText})`;
-        });
-        return `**Uline Order Checklist**\nDate: ${new Date().toLocaleDateString()}\nStore: ${storeName}\n\n${lines.join('\n')}`;
-    }
+    
 
     function populateOrderVendorFilter() {
         const currentVendor = orderVendorFilter.value;
@@ -3853,7 +3644,7 @@ document.addEventListener('DOMContentLoaded', () => {
         renderStoreManager();
         hydrateDiscordWebhookInputs();
         populateTransferStoreSelects();
-        populateUlineStoreSelect(getSelectedStoreName());
+        
     }
 
     function renderStoreButtons() {
@@ -4070,9 +3861,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? transferManagerNotesInput
                 : mode === 'warehouseOrder'
                     ? warehouseManagerNotesInput
-                    : mode === 'ulineOrder'
-                        ? ulineManagerNotesInput
-                    : reportManagerNotesInput;
+                    : (reportManagerNotesInput);
         return noteInput ? noteInput.value.trim() : '';
     }
 
@@ -4087,9 +3876,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? transferManagerNotesInput
                 : mode === 'warehouseOrder'
                     ? warehouseManagerNotesInput
-                    : mode === 'ulineOrder'
-                        ? ulineManagerNotesInput
-                    : reportManagerNotesInput;
+                    : (reportManagerNotesInput);
         if (noteInput) {
             noteInput.value = '';
         }
@@ -4706,17 +4493,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const isTransferHelperReport = lastReport.mode === 'transferHelper';
         const isWarehouseOrderReport = lastReport.mode === 'warehouseOrder';
-        const isUlineOrderReport = lastReport.mode === 'ulineOrder';
+        
         const warehouseTransferOnlyMode = isWarehouseOrderReport && warehouseTransferOnly.checked;
         const storeName = isTransferHelperReport
             ? transferToStore.value
             : isWarehouseOrderReport
                 ? 'Warehouse'
-                : isUlineOrderReport
-                    ? ulineStoreSelect.value
-                    : getSelectedStoreName();
+                : (getSelectedStoreName());
         if (!storeName) {
-            showNotice(isTransferHelperReport || isUlineOrderReport ? 'Choose the store before sending to Discord.' : 'Pick a store shortcut before sending to Discord.');
+            showNotice((isTransferHelperReport) ? 'Choose the store before sending to Discord.' : 'Pick a store shortcut before sending to Discord.');
             return;
         }
 
@@ -4751,9 +4536,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const warehouseTotalRowsForDiscord = isWarehouseOrderReport
             ? getSelectedWarehouseTotalRows().sort((a, b) => a.product.localeCompare(b.product, undefined, { numeric: true, sensitivity: 'base' }))
             : [];
-        const ulineRowsForDiscord = isUlineOrderReport
-            ? getSelectedUlineItems()
-            : [];
+        
         const selectedWarehouseStores = isWarehouseOrderReport
             ? getWarehouseStoreList().filter(store => warehouseSelectedStores.has(store))
             : [];
@@ -4770,9 +4553,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? transferRowsForDiscord.length
                 : isWarehouseOrderReport
                     ? (warehouseTransferOnlyMode ? warehouseTransferRowCount : warehouseTotalRowsForDiscord.length)
-                    : isUlineOrderReport
-                        ? ulineRowsForDiscord.length
-                        : getVisibleRowCount(lastReport);
+                    : (getVisibleRowCount(lastReport));
         if (!visibleRowCount) {
             showNotice(isOrderHelperReport
                 ? 'There are no order rows to send.'
@@ -4782,9 +4563,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         ? warehouseTransferOnlyMode
                             ? 'Add store order qty before sending Transfer Only to Discord.'
                             : 'Add total order qty before sending to Discord.'
-                        : isUlineOrderReport
-                            ? 'Check at least one Uline item before sending to Discord.'
-                            : 'There are no visible rows to send.');
+                        : ('There are no visible rows to send.'));
             return;
         }
         if (isOrderHelperReport) {
@@ -4803,8 +4582,8 @@ document.addEventListener('DOMContentLoaded', () => {
             transferSendBtn.textContent = 'Sending...';
             warehouseDiscordBtn.disabled = true;
             warehouseDiscordBtn.textContent = 'Sending...';
-            ulineDiscordBtn.disabled = true;
-            ulineDiscordBtn.textContent = 'Sending...';
+            
+            
 
             const reportLabel = getReportLabel(lastReport.mode);
             let content;
@@ -4832,8 +4611,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     content = `**Store Transfers**\nDate: ${new Date().toLocaleDateString()}${vendorText}${invoiceText}\nTransfer stores: ${transferStoresText}${categoryText}${searchText}`;
                 }
-            } else if (lastReport.mode === 'ulineOrder') {
-                content = buildUlineDiscordContent(storeName);
             } else {
                 const categoryText = lastReport.mode === 'allByCategory' && selectedCategory !== '__all__'
                     ? `\nCategory: ${selectedCategory}`
@@ -4850,12 +4627,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     ? [buildTransferDiscordAttachment(transferRowsForDiscord)]
                     : isWarehouseOrderReport
                         ? (warehouseTransferOnlyMode ? [] : [buildWarehouseDiscordAttachment(warehouseTotalRowsForDiscord, warehouseStoreName, 'purchaseOrder')])
-                        : isUlineOrderReport
-                            ? []
-                    : [{
+                        : ([{
                         blob: buildDiscordPdfBlob(lastReport, storeName),
                         name: getReportFileName(storeName, 'pdf', lastReport.mode)
-                    }];
+                    }]);
             const controller = new AbortController();
             timeoutId = window.setTimeout(() => controller.abort(), 20000);
 
@@ -4900,8 +4675,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 showNotice(warehouseTransferOnlyMode
                     ? `Sent ${warehouseStoreTargets.length} transfer CSV file(s) to ${warehouseStoreName}.`
                     : `Sent purchase order CSV plus ${warehouseStoreTargets.length} transfer CSV file(s) to ${warehouseStoreName}.`);
-            } else if (isUlineOrderReport) {
-                showNotice(`Sent ${visibleRowCount} Uline supply item(s) to ${storeName} Discord.`);
             } else {
                 showNotice(isOrderHelperReport
                     ? `Sent ${attachments.length} vendor CSV file(s) to ${storeName} Discord.`
@@ -4926,11 +4699,11 @@ document.addEventListener('DOMContentLoaded', () => {
             transferSendBtn.disabled = currentMode !== 'transferHelper' || getSelectedTransferRows().length === 0;
             warehouseDiscordBtn.disabled = currentMode !== 'warehouseOrder'
                 || (warehouseTransferOnly.checked ? getSelectedWarehouseRows().length === 0 : getSelectedWarehouseTotalRows().length === 0);
-            ulineDiscordBtn.disabled = currentMode !== 'ulineOrder' || getSelectedUlineItems().length === 0;
+            
             sendDiscordBtn.textContent = 'Discord';
             transferSendBtn.textContent = 'Discord';
             warehouseDiscordBtn.textContent = 'Discord';
-            ulineDiscordBtn.textContent = 'Discord';
+            
         }
     }
 
@@ -4990,7 +4763,6 @@ document.addEventListener('DOMContentLoaded', () => {
             orderHelper: 'Prepare vendor orders using sales and stock on hand.',
             transferHelper: 'Match sending-store stock with receiving-store demand.',
             warehouseOrder: 'Prepare purchase orders and replenish stores from the warehouse.',
-            ulineOrder: 'Track monthly supply needs and send a checklist to Discord.'
         };
         workspaceDescription.textContent = descriptions[mode];
         syncCurrentFileForMode(currentMode);
@@ -4998,29 +4770,29 @@ document.addEventListener('DOMContentLoaded', () => {
         const isOrderMode = currentMode === 'orderHelper';
         const isTransferMode = currentMode === 'transferHelper';
         const isWarehouseMode = currentMode === 'warehouseOrder';
-        const isUlineMode = currentMode === 'ulineOrder';
+        
         const isFullInventoryMode = currentMode === 'allByCategory';
 
         categoryFilterField.hidden = !isFullInventoryMode;
         searchField.hidden = !isFullInventoryMode;
-        controlsPanel.hidden = isTransferMode || isWarehouseMode || isUlineMode;
-        controlsPanel.classList.toggle('is-hidden', isTransferMode || isWarehouseMode || isUlineMode);
+        controlsPanel.hidden = (isTransferMode || isWarehouseMode);
+        controlsPanel.classList.toggle('is-hidden', (isTransferMode || isWarehouseMode));
         categoryFilterField.classList.toggle('is-hidden', !isFullInventoryMode);
         searchField.classList.toggle('is-hidden', !isFullInventoryMode);
-        reportControlTools.hidden = isOrderMode || isTransferMode || isWarehouseMode || isUlineMode;
-        reportControlTools.classList.toggle('is-hidden', isOrderMode || isTransferMode || isWarehouseMode || isUlineMode);
-        dropArea.hidden = isTransferMode || isWarehouseMode || isUlineMode;
-        dropArea.classList.toggle('is-hidden', isTransferMode || isWarehouseMode || isUlineMode);
-        reportButtons.hidden = isTransferMode || isWarehouseMode || isUlineMode;
-        reportButtons.classList.toggle('is-hidden', isTransferMode || isWarehouseMode || isUlineMode);
+        reportControlTools.hidden = (isOrderMode || isTransferMode || isWarehouseMode);
+        reportControlTools.classList.toggle('is-hidden', (isOrderMode || isTransferMode || isWarehouseMode));
+        dropArea.hidden = (isTransferMode || isWarehouseMode);
+        dropArea.classList.toggle('is-hidden', (isTransferMode || isWarehouseMode));
+        reportButtons.hidden = (isTransferMode || isWarehouseMode);
+        reportButtons.classList.toggle('is-hidden', (isTransferMode || isWarehouseMode));
         orderHelperPanel.hidden = !isOrderMode;
         orderHelperPanel.classList.toggle('is-hidden', !isOrderMode);
         transferHelperPanel.hidden = !isTransferMode;
         transferHelperPanel.classList.toggle('is-hidden', !isTransferMode);
         warehouseOrderPanel.hidden = !isWarehouseMode;
         warehouseOrderPanel.classList.toggle('is-hidden', !isWarehouseMode);
-        ulineOrderPanel.hidden = !isUlineMode;
-        ulineOrderPanel.classList.toggle('is-hidden', !isUlineMode);
+        
+        
         tableContainer.classList.toggle('warehouse-scroll-wrapper', isWarehouseMode);
         surplusControlsWrap.hidden = !isNegativeMode;
         surplusControlsWrap.classList.toggle('is-hidden', !isNegativeMode);
@@ -5059,9 +4831,6 @@ document.addEventListener('DOMContentLoaded', () => {
             renderTransferHelper();
         } else if (isWarehouseMode) {
             renderWarehouseOrder();
-        } else if (isUlineMode) {
-            tableContainer.innerHTML = '';
-            renderUlineOrders();
         } else if (currentFile && !currentFile.restoredOrderProgress) {
             processCurrentFile();
         } else {
@@ -5117,9 +4886,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (report.mode === 'warehouseOrder') {
             return getSelectedWarehouseRows().length;
         }
-        if (report.mode === 'ulineOrder') {
-            return getSelectedUlineItems().length;
-        }
+        {}
 
         return getFilteredRows(report, selectedCategory, searchTerm).rows.length;
     }
@@ -5725,18 +5492,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
-    ulineStoreSelect.addEventListener('change', updateUlineStatus);
-    ulineDiscordBtn.addEventListener('click', sendCurrentReportToDiscord);
-    ulineClearBtn.addEventListener('click', resetUlineOrders);
-    ulineAddItemBtn.addEventListener('click', addCustomUlineItem);
-    [ulineNewItemName, ulineNewItemQty].forEach(input => {
-        input.addEventListener('keydown', (event) => {
-            if (event.key === 'Enter') {
-                event.preventDefault();
-                addCustomUlineItem();
-            }
-        });
-    });
+    
+    
+    
+    
+    
     orderGuideToggle.addEventListener('click', (event) => {
         event.stopPropagation();
         setOrderGuideOpen(orderGuideTooltip.hidden);
