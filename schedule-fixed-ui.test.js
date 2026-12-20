@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const C=require('./schedule-core-v3.js'),F=require('./schedule-fixed-v4.js');
-const script=fs.readFileSync(__dirname+'/fixed-schedule-v5-ui.js','utf8');
+const script=fs.readFileSync(__dirname+'/fixed-schedule-v6-ui.js','utf8');
 function mount(storage={}) {
     const elements={};
     function element() {
@@ -43,4 +43,21 @@ test('assign coverage and change covering hours on a saved fixed schedule',async
     await e.copyHours.onclick();
     assert.match(app.copied(),/Shane = 0\nCasey = 8.5/);
     assert.match(mount(app.storage).elements.grid.innerHTML,/Covered by Casey/);
+});
+test('coverage can be assigned from every employee card',()=>{
+    const state=C.initial();F.initialize(state,'2026-12-20');
+    state.employees.forEach((e,i)=>F.saveSlot(state,0,{
+        id:'slot'+i,employeeId:e.id,shift:{start:'08:00',end:'16:00'},coverId:'',coverShift:null
+    }));
+    const app=mount({syncventoryWeeklyScheduleV1:JSON.stringify(state)}),e=app.elements;
+    state.employees.forEach((person,i)=>{
+        e.grid.onclick({target:{closest:()=>({dataset:{day:'0',id:'slot'+i,cover:'true'}})}});
+        assert.match(e.dialogContent.innerHTML,new RegExp(person.name));
+        e.coverEmployee.value=state.employees[(i+1)%state.employees.length].id;
+        e.coverEmployee.onchange();e.saveSlot.onclick();
+    });
+    const saved=JSON.parse(app.storage.syncventoryWeeklyScheduleV1);
+    saved.fixedSchedule.days[0].forEach((slot,i)=>{
+        assert.equal(slot.coverId,state.employees[(i+1)%state.employees.length].id);
+    });
 });
