@@ -61,3 +61,20 @@ body.dark-mode .schedule-app dialog { background: #182232; color: #f1f4fa; }
 @media (max-width: 380px) {
     .schedule-app dialog .schedule-actions { grid-template-columns: minmax(0, 1fr); }
 }
+.shift-grid { table-layout: fixed; min-width: 900px; }
+.shift-grid th:first-child { width: 105px; text-align: center; }
+.shift-grid td { vertical-align: top; padding: 6px; }
+.shift-grid .shift-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 65px;
+    margin: 0 0 5px;
+    padding: 7px 3px;
+    border-radius: 7px;
+}
+.shift-grid .shift-card.changed { background: #dca53535; }
+.shift-grid .add-shift { min-height: 30px; min-width: 0; border: 1px dashed #a1a1b077; font-size: 12px; }
+.shift-grid .shift-card span { font-size: 12px; font-weight: 500; }

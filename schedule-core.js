@@ -11,7 +11,7 @@
     function dateFrom(key) { const [y,m,d] = key.split('-').map(Number); return new Date(y,m-1,d,12); }
     function addDays(key, n) { const d = dateFrom(key); d.setDate(d.getDate()+n); return dateKey(d); }
     function sunday(key) { return addDays(key, -dateFrom(key).getDay()); }
-    function weekStart(key) { return addDays(key, -((dateFrom(key).getDay()+4)%7)); }
+    function weekStart(key) { return sunday(key); }
     function presets() {
         return [
             ['morning','Morning','08:00','16:00',0,'weekday'],
@@ -39,7 +39,7 @@
         state.extraShiftOptionsAdded=true;
     }
     function initial() {
-        return {version:2, employees:names.map((name,i)=>({id:'e'+i,name,active:true})), presets:presets(), template:{}, weeks:{}};
+        return {version:3, employees:names.map((name,i)=>({id:'e'+i,name,active:true})), presets:presets(), template:{}, weeks:{}};
     }
     function minutes(time) {
         if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time || '')) return NaN;
@@ -116,14 +116,82 @@
         const covers=[];
         for(const [source,days] of Object.entries(state.exceptions?.[key] || {})) {
             const entry=days[index];
+            if(entry?.coverAssignments) {
+                for(const assignment of entry.coverAssignments) if(assignment.coverId===id) {
+                    shifts.push(clone(assignment.shift)); covers.push(source);
+                }
+                continue;
+            }
             if(entry?.coverId===id && source!==id) {
-                shifts.push(...clone(w.rows[source]?.[index]?.shifts || []));
+                shifts.push(...clone(entry.coverShifts || w.rows[source]?.[index]?.shifts || []));
                 covers.push(source);
             }
         }
         return {shifts,change,covers};
     }
-    function migrate(state, today) {
+    function shiftSlot(s) {
+        const m=minutes(s.start);
+        if(!Number.isFinite(m)) return 0;
+        if(m<360 || m>=1200) return 3;
+        if(m<660) return 0;
+        if(m<840) return 1;
+        return 2;
+    }
+    function scheduleEntries(state,key,index) {
+        const w=ensureWeek(state,key), changes=state.exceptions?.[key] || {}, entries=[];
+        for(const e of state.employees) {
+            const base=w.rows[e.id]?.[index]?.shifts || [], change=changes[e.id]?.[index];
+            const shifts=change ? (change.shifts || []) : base;
+            shifts.forEach((shift,n)=>entries.push({source:e.id,assigned:e.id,shift,kind:'shift',index:n}));
+            const absent=change?.absences || (change?.reason==='Called out' ? base.map(shift=>({shift})) : []);
+            absent.forEach((a,n)=>entries.push({source:e.id,assigned:e.id,shift:a.shift,kind:'absence',index:n}));
+            const covers=change?.coverAssignments || (change?.coverId ? (change.coverShifts || base).map(shift=>({shift,coverId:change.coverId})) : []);
+            covers.forEach((a,n)=>entries.push({source:e.id,assigned:a.coverId,shift:a.shift,kind:'cover',index:n}));
+        }
+        return entries;
+    }
+    function changeParts(state,key,id,index) {
+        const base=ensureWeek(state,key).rows[id]?.[index]?.shifts || [];
+        const c=state.exceptions?.[key]?.[id]?.[index];
+        return {
+            shifts:clone(c ? c.shifts || [] : base),
+            absences:clone(c?.absences || (c?.reason==='Called out'?base.map(shift=>({shift})):[])),
+            coverAssignments:clone(c?.coverAssignments || (c?.coverId?(c.coverShifts || base).map(shift=>({shift,coverId:c.coverId})):[]))
+        };
+    }
+    function updateSlot(state,key,index,entry,owner,shift,scope,action,coverId,today) {
+        if(scope==='regular') {
+            if(entry) {
+                const old=ensureWeek(state,key).rows[entry.source]?.[index]?.shifts || [];
+                const n=old.findIndex(s=>JSON.stringify(s)===JSON.stringify(entry.shift));
+                if(n>=0) {const next=clone(old);next.splice(n,1);recurringDay(state,entry.source,index,next,key,today);}
+            }
+            const next=clone(ensureWeek(state,key).rows[owner]?.[index]?.shifts || []);
+            if(shift) next.push(clone(shift));
+            recurringDay(state,owner,index,next,key,today);
+            return;
+        }
+        if(entry) {
+            const parts=changeParts(state,key,entry.source,index);
+            const list=entry.kind==='cover'?parts.coverAssignments:entry.kind==='absence'?parts.absences:parts.shifts;
+            list.splice(entry.index,1);
+            weeklyChange(state,key,entry.source,index,{...parts,reason:'Shift change'});
+        }
+        if(!shift) return;
+        const parts=changeParts(state,key,owner,index);
+        if(action==='Called out') parts.absences.push({shift:clone(shift)});
+        else if(action==='Covered') parts.coverAssignments.push({shift:clone(shift),coverId});
+        else if(shift) parts.shifts.push(clone(shift));
+        weeklyChange(state,key,owner,index,{...parts,reason:'Shift change'});
+    }
+    function hoursClipboard(state,key) {
+        return state.employees.filter(e=>e.active).map(e=>{
+            let hours=0;
+            for(let i=0;i<7;i++) hours+=effectiveShift(state,key,e.id,i).shifts.reduce((n,s)=>n+duration(s),0);
+            return e.name+' = '+format(hours);
+        }).join('\n');
+    }
+    function migrateWednesday(state, today) {
         if(state.version===2) return state;
         if(state.version!==1) throw Error('Unsupported schedule version');
         const old=clone(state), weeks={};
@@ -149,6 +217,36 @@
         const result={...old,version:2,template:rotated,weeks};
         applyRecurring(result,rotated,weekStart(today),today);
         return result;
+    }
+    function migrate(state, today) {
+        if(state.version===3) return state;
+        if(![1,2].includes(state.version)) throw Error('Unsupported schedule version');
+        const old=clone(state), weeks={}, exceptions={};
+        let plan=old.template;
+        if(!Object.values(plan).some(days=>days.some(shifts=>shifts.length))) {
+            const latest=Object.keys(old.weeks).sort().reverse().find(k=>
+                Object.values(old.weeks[k].rows).some(days=>days.some(d=>d.shifts.length)));
+            if(latest) plan=plannedRows(old.weeks[latest]);
+        }
+        const template=Object.fromEntries(Object.entries(plan).map(([id,days])=>
+            [id,Array.from({length:7},(_,i)=>clone(days[(i+(old.version===2?4:0))%7] || []))]));
+        for(const [key,w] of Object.entries(old.weeks)) {
+            for(const [id,days] of Object.entries(w.rows)) days.forEach((day,i)=>{
+                const date=addDays(key,i), start=sunday(date), index=dateFrom(date).getDay();
+                if(!weeks[start]) weeks[start]={rows:{}};
+                if(!weeks[start].rows[id]) weeks[start].rows[id]=Array.from({length:7},()=>({shifts:[]}));
+                weeks[start].rows[id][index]=clone(day);
+            });
+        }
+        for(const [key,people] of Object.entries(old.exceptions || {})) {
+            for(const [id,days] of Object.entries(people)) for(const [index,change] of Object.entries(days)) {
+                const date=addDays(key,Number(index)), start=sunday(date), i=dateFrom(date).getDay();
+                if(!exceptions[start]) exceptions[start]={};
+                if(!exceptions[start][id]) exceptions[start][id]={};
+                exceptions[start][id][i]=clone(change);
+            }
+        }
+        return {...old,version:3,template,weeks,exceptions};
     }
     function totals(days) {
         return (days || []).reduce((t,d)=>{t.scheduled+=planned(d); t.actual+=actual(d); if(!d.actual && planned(d)>0)t.estimated=true; return t;},{scheduled:0,actual:0,estimated:false});
@@ -186,5 +284,5 @@
         if(end<10080) gaps.push([end,10080]);
         return {gaps,overlaps:[...new Set(overlaps)]};
     }
-    return {clone,dateKey,dateFrom,addDays,sunday,weekStart,presets,availablePresets,ensureShiftOptions,initial,minutes,interval,validShift,duration,planned,actual,makeWeek,ensureWeek,plannedRows,fromPlan,applyRecurring,recurringDay,deactivate,weeklyChange,effectiveShift,migrate,totals,format,clipboard,coverage};
+    return {clone,dateKey,dateFrom,addDays,sunday,weekStart,presets,availablePresets,ensureShiftOptions,initial,minutes,interval,validShift,duration,planned,actual,makeWeek,ensureWeek,plannedRows,fromPlan,applyRecurring,recurringDay,deactivate,weeklyChange,effectiveShift,shiftSlot,scheduleEntries,changeParts,updateSlot,hoursClipboard,migrate,totals,format,clipboard,coverage};
 });

@@ -38,10 +38,10 @@ test('coverage detects overlap and previous Saturday carryover', () => {
     assert.deepEqual(c.overlaps,['e0']);
     assert.equal(c.gaps[0][0],1200);
 });
-test('work week runs Wednesday through Tuesday', () => {
-    assert.equal(C.weekStart('2026-12-20'),'2026-12-16');
-    assert.equal(C.weekStart('2026-12-22'),'2026-12-16');
-    assert.equal(C.weekStart('2026-12-23'),'2026-12-23');
+test('week runs Sunday through Saturday', () => {
+    assert.equal(C.weekStart('2026-12-20'),'2026-12-20');
+    assert.equal(C.weekStart('2026-12-26'),'2026-12-20');
+    assert.equal(C.weekStart('2026-12-27'),'2026-12-27');
 });
 test('recurring edits update existing and new weeks without changing callouts', () => {
     const s=C.initial(), current=C.ensureWeek(s,'2026-12-16'), next=C.ensureWeek(s,'2026-12-23');
@@ -59,20 +59,20 @@ test('old Sunday weeks migrate actual adjustments to the correct date', () => {
     w.rows.e0[0].shifts=[C.presets()[0]];
     w.rows.e0[0].actual={hours:0,reason:'Called Out'};
     const m=C.migrate(s,'2026-12-20');
-    assert.equal(m.version,2);
-    assert.equal(C.actual(m.weeks['2026-12-16'].rows.e0[4]),0);
-    assert.equal(C.planned(C.ensureWeek(m,'2026-12-23').rows.e0[4]),8);
+    assert.equal(m.version,3);
+    assert.equal(C.actual(m.weeks['2026-12-20'].rows.e0[0]),0);
+    assert.equal(C.planned(C.ensureWeek(m,'2026-12-27').rows.e0[0]),8);
 });
 test('removing an employee preserves history and stops future shifts', () => {
-    const s=C.initial(), w=C.ensureWeek(s,'2026-12-16');
-    C.recurringDay(s,'e0',0,[C.presets()[0]],'2026-12-16','2026-12-20');
-    C.recurringDay(s,'e0',5,[C.presets()[0]],'2026-12-16','2026-12-20');
-    C.ensureWeek(s,'2026-12-23');
-    C.deactivate(s,'e0','2026-12-20');
+    const s=C.initial(), w=C.ensureWeek(s,'2026-12-20');
+    C.recurringDay(s,'e0',0,[C.presets()[0]],'2026-12-20','2026-12-20');
+    C.recurringDay(s,'e0',5,[C.presets()[0]],'2026-12-20','2026-12-20');
+    C.ensureWeek(s,'2026-12-27');
+    C.deactivate(s,'e0','2026-12-23');
     assert.equal(s.employees[0].active,false);
     assert.equal(C.planned(w.rows.e0[0]),8);
     assert.equal(C.planned(w.rows.e0[5]),0);
-    assert.equal(s.weeks['2026-12-23'].rows.e0,undefined);
+    assert.equal(s.weeks['2026-12-27'].rows.e0,undefined);
     assert.equal(C.ensureWeek(s,'2026-12-30').rows.e0,undefined);
 });
 test('weekend shift menu includes both overnight options', () => {
@@ -106,4 +106,28 @@ test('callouts and coverage affect only the selected week', () => {
     assert.equal(C.effectiveShift(s,next,'e0',0).shifts.length,1);
     C.weeklyChange(s,key,'e0',0,null);
     assert.equal(C.effectiveShift(s,key,'e0',0).shifts.length,1);
+});
+test('Wednesday-based saves migrate shifts and exceptions by calendar day', () => {
+    const s=C.initial(); s.version=2;
+    s.template.e0=Array.from({length:7},()=>[]);
+    s.template.e0[4]=[C.presets()[0]];
+    s.weeks['2026-12-16']={rows:{e0:Array.from({length:7},()=>({shifts:[]}))}};
+    s.weeks['2026-12-16'].rows.e0[4].shifts=[C.presets()[0]];
+    s.exceptions={'2026-12-16':{e0:{4:{shifts:[],reason:'Called out'}}}};
+    const m=C.migrate(s,'2026-12-20');
+    assert.equal(C.duration(m.template.e0[0][0]),8);
+    assert.equal(m.exceptions['2026-12-20'].e0[0].reason,'Called out');
+    assert.equal(C.effectiveShift(m,'2026-12-20','e0',0).shifts.length,0);
+});
+test('shift edits, coverage and clipboard use the selected week', () => {
+    const s=C.initial(), key='2026-12-20', shift=C.presets()[0];
+    C.updateSlot(s,key,0,null,'e1',shift,'regular','Scheduled','',key);
+    let entry=C.scheduleEntries(s,key,0)[0];
+    assert.equal(C.shiftSlot(entry.shift),0);
+    C.updateSlot(s,key,0,entry,'e1',{start:'09:00',end:'17:30'},'week','Covered','e2',key);
+    assert.equal(C.hoursClipboard(s,key),'Ders = 0\nShane = 0\nCasey = 8.5\nDennis = 0\nLeo = 0\nJeff = 0\nLogan B = 0');
+    assert.match(C.hoursClipboard(s,'2026-12-27'),/Shane = 8/);
+    entry=C.scheduleEntries(s,key,0).find(e=>e.kind==='cover');
+    C.updateSlot(s,key,0,entry,'e1',null,'week','Scheduled','',key);
+    assert.equal(C.effectiveShift(s,key,'e2',0).shifts.length,0);
 });

@@ -18,7 +18,7 @@
             <a class="workspace-brand" href="index.html"><img src="syncventory-icon-192.png" width="30" height="30" alt=""> Syncventory</a>
             <button id="manage" type="button" class="workspace-nav-action">Manage Employees &amp; Shifts</button>
         </div>
-        <div class="workspace-title"><div><h1>Weekly Schedule</h1><p>Wednesday through Tuesday. Regular shifts repeat every week.</p></div></div>
+        <div class="workspace-title"><div><h1>Weekly Schedule</h1><p>Sunday through Saturday. Regular shifts repeat every week.</p></div></div>
     </header>
     <section class="schedule-panel">
         <div class="schedule-toolbar">
@@ -27,9 +27,10 @@
             <button id="next" type="button">Next week</button>
             <strong id="weekLabel"></strong>
         </div>
-        <p>Select a shift to edit the regular schedule or record a callout or coverage change for one week.</p>
+        <p>Select a shift to edit its employee or times. Use This week only for callouts and coverage.</p>
+        <div class="schedule-toolbar"><button id="copyHours" type="button">Copy Hours to Clipboard</button></div>
         <p id="status" role="status" aria-live="polite"></p>
-        <div id="grid" class="schedule-scroll" tabindex="0" role="region" aria-label="Wednesday through Tuesday schedule"></div>
+        <div id="grid" class="schedule-scroll" tabindex="0" role="region" aria-label="Sunday through Saturday schedule"></div>
     </section>
     <p class="schedule-note">Schedules are saved on this device.</p>
     <dialog id="editor" aria-labelledby="dialogTitle">
@@ -46,4 +47,5 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 </script>
 </body>
 </html>
+
 
