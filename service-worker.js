@@ -1,8 +1,12 @@
 const CACHE_PREFIX = 'syncventory-';
-const CACHE_NAME = `${CACHE_PREFIX}v2.1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2.2-schedule`;
 const APP_SHELL = [
     './',
     './index.html',
+    './weekly-schedule.html',
+    './schedule-core.js',
+    './weekly-schedule.js',
+    './weekly-schedule.css',
     './styles.css',
     './workspaces.css',
     './script.js',

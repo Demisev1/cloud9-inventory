@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#7137a5">
+    <title>Weekly Schedule | Syncventory</title>
+    <link rel="icon" href="Syncventory.ico">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="workspaces.css">
+    <link rel="stylesheet" href="weekly-schedule.css">
+</head>
+<body>
+<main class="app schedule-app">
+    <header class="app-header workspace-header">
+        <div class="workspace-nav">
+            <a class="workspace-brand" href="index.html"><img src="syncventory-icon-192.png" width="30" height="30" alt=""> Syncventory</a>
+            <button id="manage" type="button" class="workspace-nav-action">Manage employees &amp; shifts</button>
+        </div>
+        <div class="workspace-title"><div><h1>Weekly Schedule</h1><p>Plan shifts and track actual hours on this device.</p></div></div>
+    </header>
+    <section class="schedule-panel" aria-label="Week controls">
+        <div class="schedule-toolbar">
+            <button id="prev" type="button">Previous Week</button>
+            <button id="current" type="button">Current Week</button>
+            <button id="next" type="button">Next Week</button>
+            <strong id="weekLabel"></strong>
+        </div>
+        <div class="schedule-toolbar">
+            <label><input type="radio" name="view" value="scheduled" checked> Scheduled Hours</label>
+            <label><input type="radio" name="view" value="actual"> Actual Hours</label>
+        </div>
+        <div class="schedule-toolbar">
+            <button id="saveDefault" type="button">Save as Default Schedule</button>
+            <button id="copyPrevious" type="button">Copy Previous Week</button>
+            <button id="resetDefault" type="button">Reset Week to Default</button>
+            <button id="clear" type="button">Clear Week</button>
+        </div>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section class="schedule-panel">
+        <h2>Weekly hours</h2>
+        <p id="viewHelp"></p>
+        <div id="grid" class="schedule-scroll" tabindex="0" role="region" aria-label="Weekly schedule grid"></div>
+        <div id="summary" class="schedule-summary"></div>
+        <div class="schedule-toolbar">
+            <button id="copyScheduled" type="button">Copy Scheduled Hours</button>
+            <button id="copyActual" type="button">Copy Actual Hours</button>
+        </div>
+        <div id="coverage" aria-live="polite"></div>
+    </section>
+    <p class="schedule-note">Hours are saved in this browser on this device. Browser data clearing will remove them. Export a schedule backup in Manage employees &amp; shifts.</p>
+    <dialog id="editor" aria-labelledby="dialogTitle">
+        <div id="dialogContent"></div>
+        <button id="closeDialog" type="button">Close</button>
+    </dialog>
+</main>
+<script src="schedule-core.js"></script>
+<script src="weekly-schedule.js"></script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('service-worker.js').catch(() => {});
+}
+</script>
+</body>
+</html>
