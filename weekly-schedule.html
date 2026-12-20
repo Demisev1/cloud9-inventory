@@ -21,7 +21,7 @@
         <div class="workspace-title"><div><h1>Weekly Schedule</h1><p>Sunday through Saturday · Set schedule</p></div></div>
     </header>
     <section class="schedule-panel">
-        <p>Click an employee’s name to edit the shift, assign coverage, or change the covering employee’s hours.</p>
+        <p>Click an employee’s name, select who is covering, and adjust their hours.</p>
         <div class="schedule-toolbar"><button id="copyHours" type="button">Copy Hours to Clipboard</button></div>
         <p id="status" role="status" aria-live="polite"></p>
         <div id="grid" class="schedule-scroll" tabindex="0" role="region" aria-label="Sunday through Saturday schedule"></div>
@@ -34,7 +34,7 @@
 </main>
 <script src="schedule-core-v3.js"></script>
 <script src="schedule-fixed-v4.js"></script>
-<script src="fixed-schedule-v4-ui.js"></script>
+<script src="fixed-schedule-v5-ui.js"></script>
 <script>
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('service-worker.js', {updateViaCache:'none'}).catch(() => {});

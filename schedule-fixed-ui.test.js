@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const C=require('./schedule-core-v3.js'),F=require('./schedule-fixed-v4.js');
-const script=fs.readFileSync(__dirname+'/fixed-schedule-v4-ui.js','utf8');
+const script=fs.readFileSync(__dirname+'/fixed-schedule-v5-ui.js','utf8');
 function mount(storage={}) {
     const elements={};
     function element() {
@@ -35,8 +35,10 @@ test('assign coverage and change covering hours on a saved fixed schedule',async
     const saved=JSON.parse(app.storage.syncventoryWeeklyScheduleV1);
     const id=saved.fixedSchedule.days[0][0].id;
     e.grid.onclick({target:{closest:()=>({dataset:{day:'0',id}})}});
-    e.slotStatus.value='Covered';e.slotStatus.onchange();
-    e.coverEmployee.value='e2';e.coverStart.value='09:00';e.coverEnd.value='17:30';e.saveSlot.onclick();
+    e.coverEmployee.value='e2';e.coverEmployee.onchange();
+    e.coverStart.value='09:00';e.coverEnd.value='17:30';e.coverEnd.oninput();
+    assert.match(e.hoursPreview.textContent,/Casey.*8.5 h/);
+    e.saveSlot.onclick();
     assert.match(e.grid.innerHTML,/Covered by Casey/);
     await e.copyHours.onclick();
     assert.match(app.copied(),/Shane = 0\nCasey = 8.5/);
