@@ -1,0 +1,44 @@
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const C=require('./schedule-core-v3.js'),F=require('./schedule-fixed-v4.js');
+const script=fs.readFileSync(__dirname+'/fixed-schedule-v4-ui.js','utf8');
+function mount(storage={}) {
+    const elements={};
+    function element() {
+        let html='';
+        return {value:'',textContent:'',hidden:false,checked:false,
+            get innerHTML(){return html;},
+            set innerHTML(v){
+                html=v;
+                for(const m of v.matchAll(/<(input|select|button|textarea|div|p|label)\b[^>]*\bid="([^"]+)"[^>]*>/g)) {
+                    const el=elements[m[2]]=element();
+                    el.value=m[0].match(/\bvalue="([^"]*)"/)?.[1] || '';
+                    el.checked=/\bchecked\b/.test(m[0]);
+                    if(m[1]==='select') {
+                        const opts=[...v.slice(m.index+m[0].length).split('</select>')[0].matchAll(/<option\b([^>]*)>/g)];
+                        el.value=(opts.find(o=>/\bselected\b/.test(o[1])) || opts[0])?.[1].match(/value="([^"]*)"/)?.[1] || '';
+                    }
+                }
+            },showModal(){this.open=true;},close(){this.open=false;},focus(){},select(){},setSelectionRange(){}};
+    }
+    for(const id of ['grid','status','dialogContent','editor','closeDialog','copyHours','manage']) elements[id]=element();
+    let copied='';
+    const document={getElementById:id=>elements[id],body:{classList:{toggle(){}}}};
+    vm.runInNewContext(script,{ScheduleCore:C,FixedSchedule:F,document,Date,Math,
+        localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v},
+        navigator:{clipboard:{writeText:async t=>{copied=t;}}}});
+    return {elements,storage,copied:()=>copied};
+}
+test('assign coverage and change covering hours on a saved fixed schedule',async()=>{
+    const app=mount(),e=app.elements;
+    e.grid.onclick({target:{closest:()=>({dataset:{day:'0',slot:'0'}})}});
+    e.employee.value='e1';e.saveSlot.onclick();
+    const saved=JSON.parse(app.storage.syncventoryWeeklyScheduleV1);
+    const id=saved.fixedSchedule.days[0][0].id;
+    e.grid.onclick({target:{closest:()=>({dataset:{day:'0',id}})}});
+    e.slotStatus.value='Covered';e.slotStatus.onchange();
+    e.coverEmployee.value='e2';e.coverStart.value='09:00';e.coverEnd.value='17:30';e.saveSlot.onclick();
+    assert.match(e.grid.innerHTML,/Covered by Casey/);
+    await e.copyHours.onclick();
+    assert.match(app.copied(),/Shane = 0\nCasey = 8.5/);
+    assert.match(mount(app.storage).elements.grid.innerHTML,/Covered by Casey/);
+});
