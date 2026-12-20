@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'syncventory-';
-const CACHE_NAME = `${CACHE_PREFIX}v3.2-all-employee-coverage`;
+const CACHE_NAME = `${CACHE_PREFIX}v3.3-clean-schedule`;
 const APP_SHELL = [
     './',
     './index.html',
@@ -9,6 +9,7 @@ const APP_SHELL = [
     './fixed-schedule-v4-ui.js',
     './fixed-schedule-v5-ui.js',
     './fixed-schedule-v6-ui.js',
+    './fixed-schedule-v7-ui.js',
     './weekly-schedule-grid-v3.js',
     './weekly-schedule-grid-v3.css',
     './schedule-core.js',
