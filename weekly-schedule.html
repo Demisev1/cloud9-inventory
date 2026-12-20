@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="workspaces.css">
-    <link rel="stylesheet" href="weekly-schedule.css">
+    <link rel="stylesheet" href="weekly-schedule-grid-v3.css">
 </head>
 <body>
 <main class="app schedule-app">
@@ -18,7 +18,7 @@
             <a class="workspace-brand" href="index.html"><img src="syncventory-icon-192.png" width="30" height="30" alt=""> Syncventory</a>
             <button id="manage" type="button" class="workspace-nav-action">Manage Employees &amp; Shifts</button>
         </div>
-        <div class="workspace-title"><div><h1>Weekly Schedule</h1><p>Sunday through Saturday. Regular shifts repeat every week.</p></div></div>
+        <div class="workspace-title"><div><h1>Weekly Schedule</h1><p>Shift view · Sunday through Saturday. Regular shifts repeat every week.</p></div></div>
     </header>
     <section class="schedule-panel">
         <div class="schedule-toolbar">
@@ -38,11 +38,11 @@
         <button id="closeDialog" type="button">Close</button>
     </dialog>
 </main>
-<script src="schedule-core.js"></script>
-<script src="weekly-schedule.js"></script>
+<script src="schedule-core-v3.js"></script>
+<script src="weekly-schedule-grid-v3.js"></script>
 <script>
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('service-worker.js').catch(() => {});
+    navigator.serviceWorker.register('service-worker.js', {updateViaCache:'none'}).catch(() => {});
 }
 </script>
 </body>

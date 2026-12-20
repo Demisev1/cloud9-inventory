@@ -1,8 +1,8 @@
 const test=require('node:test'), assert=require('node:assert/strict');
 const vm=require('node:vm'), fs=require('node:fs');
-const C=require('./schedule-core.js');
-const script=fs.readFileSync(__dirname+'/weekly-schedule.js','utf8');
-function mount(storage={}) {
+const C=require('./schedule-core-v3.js');
+const script=fs.readFileSync(__dirname+'/weekly-schedule-grid-v3.js','utf8');
+function mount(storage={}, clipboardMode='api') {
     const elements={};
     function element(id) {
         let html='';
@@ -20,15 +20,18 @@ function mount(storage={}) {
                     }
                 }
             },
-            showModal(){this.open=true;},close(){this.open=false;},focus(){},select(){}};
+            showModal(){this.open=true;},close(){this.open=false;},focus(){},select(){},setSelectionRange(){}};
     }
     for(const id of ['grid','weekLabel','status','dialogContent','editor','closeDialog','prev','next','current','copyHours','manage'])
         elements[id]=element(id);
-    const document={getElementById:id=>elements[id],body:{classList:{toggle(){}}}};
     let copied='';
+    const document={getElementById:id=>elements[id],
+        body:{classList:{toggle(){}},appendChild(){}},
+        createElement:()=>({style:{},value:'',setAttribute(){},focus(){},select(){},setSelectionRange(){},remove(){}}),
+        execCommand:()=>{if(clipboardMode==='legacy'){copied='legacy';return true;}return false;}};
     const ctx={ScheduleCore:C,document,Date,Math,console,
         localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v},
-        navigator:{clipboard:{writeText:async t=>{copied=t;}}}};
+        navigator:{clipboard:{writeText:async t=>{if(clipboardMode!=='api')throw Error('Denied');copied=t;}}}};
     vm.runInNewContext(script,ctx);
     return {elements,storage,copied:()=>copied};
 }
@@ -49,4 +52,18 @@ test('schedule controls save, cover, copy and restore',async()=>{
     restored.elements.next.onclick();
     assert.match(restored.elements.grid.innerHTML,/Shane/);
     assert.doesNotMatch(restored.elements.grid.innerHTML,/Covering Shane/);
+});
+test('clipboard provides a manual fallback when both methods are denied',async()=>{
+    const app=mount({},'denied');
+    await app.elements.copyHours.onclick();
+    assert.equal(app.elements.editor.open,true);
+    assert.match(app.elements.dialogContent.innerHTML,/retryCopy/);
+    await app.elements.retryCopy.onclick();
+    assert.match(app.elements.copyStatus.textContent,/selected/);
+});
+test('clipboard supports the synchronous copy fallback',async()=>{
+    const app=mount({},'legacy');
+    await app.elements.copyHours.onclick();
+    assert.equal(app.copied(),'legacy');
+    assert.equal(app.elements.status.textContent,'Hours copied.');
 });

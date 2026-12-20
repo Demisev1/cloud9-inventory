@@ -1,9 +1,12 @@
 const CACHE_PREFIX = 'syncventory-';
-const CACHE_NAME = `${CACHE_PREFIX}v2.8-no-uline`;
+const CACHE_NAME = `${CACHE_PREFIX}v2.9-schedule-grid`;
 const APP_SHELL = [
     './',
     './index.html',
     './weekly-schedule.html',
+    './schedule-core-v3.js',
+    './weekly-schedule-grid-v3.js',
+    './weekly-schedule-grid-v3.css',
     './schedule-core.js',
     './weekly-schedule.js',
     './weekly-schedule.css',
@@ -24,7 +27,7 @@ const APP_SHELL = [
 self.addEventListener('install', event => {
     event.waitUntil(
         caches.open(CACHE_NAME)
-            .then(cache => cache.addAll(APP_SHELL))
+            .then(cache => cache.addAll(APP_SHELL.map(path => new Request(new URL(path, self.location.href), {cache: 'reload'}))))
             .then(() => self.skipWaiting())
     );
 });
@@ -41,17 +44,21 @@ self.addEventListener('activate', event => {
 
 async function cacheSuccessfulResponse(request, response) {
     if (response && response.ok && response.type !== 'opaque') {
-        const cache = await caches.open(CACHE_NAME);
-        await cache.put(request, response.clone());
+        try {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put(request, response.clone());
+        } catch (error) {
+            console.warn('Could not cache response.', error);
+        }
     }
     return response;
 }
 
 async function handleNavigation(request) {
     try {
-        return await cacheSuccessfulResponse(request, await fetch(request));
+        return await cacheSuccessfulResponse(request, await fetch(request, {cache: 'no-cache'}));
     } catch (error) {
-        return (await caches.match(request))
+        return (await caches.match(request, {ignoreSearch: true}))
             || (await caches.match('./index.html'))
             || Response.error();
     }
