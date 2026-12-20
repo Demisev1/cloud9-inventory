@@ -32,3 +32,32 @@ body.dark-mode .schedule-app dialog { background: #182232; color: #f1f4fa; }
 .schedule-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(125px,1fr)); gap: 10px; }
 .schedule-app .danger { background: #a73434; }
 @media (max-width: 600px) { .schedule-panel { padding: 10px; } .schedule-toolbar button { flex: 1 1 auto; } }
+
+/* Keep editor controls in separate, touch-friendly rows. */
+.schedule-app dialog { box-sizing: border-box; }
+.schedule-app dialog #dialogContent { display: flow-root; }
+.schedule-app dialog .schedule-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    align-items: stretch;
+    margin: 14px 0;
+}
+.schedule-app dialog button {
+    position: static;
+    float: none;
+    width: auto;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.schedule-app dialog .schedule-actions button { width: 100%; }
+.schedule-app dialog > #closeDialog { display: block; margin: 16px 0 0 auto; }
+.schedule-app dialog select { display: block; margin-top: 6px; min-height: 44px; }
+.schedule-app dialog .schedule-item { margin-bottom: 12px; }
+.schedule-app dialog .schedule-fields { margin: 10px 0; }
+@media (max-width: 380px) {
+    .schedule-app dialog .schedule-actions { grid-template-columns: minmax(0, 1fr); }
+}

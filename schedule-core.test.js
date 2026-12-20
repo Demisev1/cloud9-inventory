@@ -75,3 +75,10 @@ test('removing an employee preserves history and stops future shifts', () => {
     assert.equal(s.weeks['2026-12-23'].rows.e0,undefined);
     assert.equal(C.ensureWeek(s,'2026-12-30').rows.e0,undefined);
 });
+test('weekend shift menu includes both overnight options', () => {
+    for(const date of ['2027-01-01','2027-01-02']) {
+        const choices=C.availablePresets(C.presets(),date);
+        assert.ok(choices.some(p=>p.start==='22:00' && p.end==='09:00' && p.endOffset===1));
+        assert.ok(choices.some(p=>p.start==='00:00' && p.end==='09:00' && p.startOffset===1));
+    }
+});

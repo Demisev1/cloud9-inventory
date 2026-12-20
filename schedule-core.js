@@ -24,6 +24,11 @@
             ['weekend-overnight','Overnight','00:00','09:00',1,'weekend']
         ].map(([id,name,start,end,offset,group]) => ({id,name,start,end,startOffset:group==='weekend' && id==='weekend-overnight'?1:0,endOffset:offset,group}));
     }
+    function availablePresets(presets, date) {
+        const weekend=[5,6].includes(dateFrom(date).getDay());
+        return presets.filter(p=>p.group==='any' || p.group===(weekend?'weekend':'weekday') ||
+            (p.id==='overnight' && p.group==='weekday'));
+    }
     function initial() {
         return {version:2, employees:names.map((name,i)=>({id:'e'+i,name,active:true})), presets:presets(), template:{}, weeks:{}};
     }
@@ -150,5 +155,5 @@
         if(end<10080) gaps.push([end,10080]);
         return {gaps,overlaps:[...new Set(overlaps)]};
     }
-    return {clone,dateKey,dateFrom,addDays,sunday,weekStart,presets,initial,minutes,interval,validShift,duration,planned,actual,makeWeek,ensureWeek,plannedRows,fromPlan,applyRecurring,recurringDay,deactivate,migrate,totals,format,clipboard,coverage};
+    return {clone,dateKey,dateFrom,addDays,sunday,weekStart,presets,availablePresets,initial,minutes,interval,validShift,duration,planned,actual,makeWeek,ensureWeek,plannedRows,fromPlan,applyRecurring,recurringDay,deactivate,migrate,totals,format,clipboard,coverage};
 });

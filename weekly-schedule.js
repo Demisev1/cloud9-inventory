@@ -46,7 +46,9 @@
     }
     function shiftLabel(s) {
         if(Number.isFinite(s.hours)) return C.format(s.hours)+' h';
-        return timeLabel(s.start)+' – '+timeLabel(s.end)+(s.endOffset?' (+1 day)':'');
+        const startDay=Number(s.startOffset||0), endDay=Number(s.endOffset||0);
+        return timeLabel(s.start)+(startDay?' (next day)':'')+' – '+timeLabel(s.end)+
+            (endDay && !startDay?' (next day)':'');
     }
     function render() {
         const w=week(), people=employees();
@@ -97,7 +99,7 @@
     function openDay(id,i) {
         editorDay={id,i};
         const e=state.employees.find(p=>p.id===id), d=week().rows[id][i], date=C.addDays(weekKey,i);
-        const choices=state.presets.filter(p=>p.group==='any' || p.group===([2,3].includes(i)?'weekend':'weekday'));
+        const choices=C.availablePresets(state.presets,date);
         if(mode==='scheduled') {
             let shifts=C.clone(d.shifts);
             function draw() {
