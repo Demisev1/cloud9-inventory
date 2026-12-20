@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const C=require('./schedule-core-v3.js'),F=require('./schedule-fixed-v4.js'),H=require('./schedule-hours-v8.js');
-const script=fs.readFileSync(__dirname+'/fixed-schedule-v8-ui.js','utf8');
+const C=require('./schedule-core-v3.js'),F=require('./schedule-fixed-v4.js'),H=require('./schedule-holidays-v9.js');
+const script=fs.readFileSync(__dirname+'/fixed-schedule-v9-ui.js','utf8');
 function mount(storage={}) {
     const elements={};
     function element() {
@@ -9,7 +9,7 @@ function mount(storage={}) {
             get innerHTML(){return html;},
             set innerHTML(v){
                 html=v;
-                for(const m of v.matchAll(/<(input|select|button|textarea|div|p|label)\b[^>]*\bid="([^"]+)"[^>]*>/g)) {
+                for(const m of v.matchAll(/<(input|select|button|textarea|div|p|label|td)\b[^>]*\bid="([^"]+)"[^>]*>/g)) {
                     const el=elements[m[2]]=element();
                     el.value=m[0].match(/\bvalue="([^"]*)"/)?.[1] || '';
                     el.checked=/\bchecked\b/.test(m[0]);
@@ -20,10 +20,10 @@ function mount(storage={}) {
                 }
             },showModal(){this.open=true;},close(){this.open=false;},focus(){},select(){},setSelectionRange(){}};
     }
-    for(const id of ['grid','status','dialogContent','editor','closeDialog','copyHours','manage']) elements[id]=element();
+    for(const id of ['grid','status','dialogContent','editor','closeDialog','copyHours','holidayHours','manage']) elements[id]=element();
     let copied='';
     const document={getElementById:id=>elements[id],body:{classList:{toggle(){}}}};
-    vm.runInNewContext(script,{ScheduleCore:C,ScheduleHours:H,document,Date,Math,
+    vm.runInNewContext(script,{ScheduleCore:C,ScheduleHolidays:H,document,Date,Math,
         localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v},
         navigator:{clipboard:{writeText:async t=>{copied=t;}}}});
     return {elements,storage,copied:()=>copied};
@@ -74,4 +74,16 @@ test('late adjustment is visible and copied for the selected worker',async()=>{
     assert.match(e.grid.innerHTML,/adjustment-note/);
     await e.copyHours.onclick();
     assert.match(app.copied(),/Shane = 7.5/);
+});
+test('holiday editor saves separate holidays and copies the selected hours',async()=>{
+    const app=mount(),e=app.elements;
+    e.holidayHours.onclick();
+    e.holidayHours3.value='8';e.holidayHours4.value='14';
+    e.holidayName.value='Christmas';e.holidayName.onchange();
+    e.holidayHours0.value='8';e.holidayInclude.checked=false;
+    e.saveHoliday.onclick();
+    await e.copyHours.onclick();
+    assert.match(app.copied(),/Dennis = 0 \+ 8 Thanksgiving\nLeo = 0 \+ 14 Thanksgiving/);
+    assert.match(app.copied(),/^Ders = 0\n/);
+    assert.doesNotMatch(app.copied(),/Christmas/);
 });

@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="workspaces.css">
-    <link rel="stylesheet" href="fixed-schedule-v8.css">
+    <link rel="stylesheet" href="fixed-schedule-v9.css">
 </head>
 <body>
 <main class="app schedule-app">
@@ -22,7 +22,7 @@
     </header>
     <section class="schedule-panel">
         <p>Click an employee’s name, select who is covering, and adjust their hours.</p>
-        <div class="schedule-toolbar"><button id="copyHours" type="button">Copy Hours to Clipboard</button></div>
+        <div class="schedule-toolbar"><button id="copyHours" type="button">Copy Hours to Clipboard</button><button id="holidayHours" type="button">Holiday Hours / Pay</button></div>
         <p id="status" role="status" aria-live="polite"></p>
         <div id="grid" class="schedule-scroll" tabindex="0" role="region" aria-label="Sunday through Saturday schedule"></div>
     </section>
@@ -35,7 +35,8 @@
 <script src="schedule-core-v3.js"></script>
 <script src="schedule-fixed-v4.js"></script>
 <script src="schedule-hours-v8.js"></script>
-<script src="fixed-schedule-v8-ui.js"></script>
+<script src="schedule-holidays-v9.js"></script>
+<script src="fixed-schedule-v9-ui.js"></script>
 <script>
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('service-worker.js', {updateViaCache:'none'}).catch(() => {});
