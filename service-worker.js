@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'syncventory-';
-const CACHE_NAME = `${CACHE_PREFIX}v2.4-shift-editor`;
+const CACHE_NAME = `${CACHE_PREFIX}v2.5-all-shifts`;
 const APP_SHELL = [
     './',
     './index.html',

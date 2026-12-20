@@ -82,3 +82,17 @@ test('weekend shift menu includes both overnight options', () => {
         assert.ok(choices.some(p=>p.start==='00:00' && p.end==='09:00' && p.startOffset===1));
     }
 });
+test('overnight and evening options are available every day in saved schedules', () => {
+    const s=C.initial();
+    C.ensureShiftOptions(s);
+    for(let i=0;i<7;i++) {
+        const choices=C.availablePresets(s.presets,C.addDays('2026-12-16',i));
+        for(const id of ['overnight','midnight','weekend-evening','weekend-overnight'])
+            assert.ok(choices.some(p=>p.id===id),id);
+    }
+    const midnight=s.presets.find(p=>p.id==='midnight');
+    assert.equal(C.duration(midnight),9);
+    s.presets=s.presets.filter(p=>p.id!=='midnight');
+    C.ensureShiftOptions(s);
+    assert.ok(!s.presets.some(p=>p.id==='midnight'));
+});

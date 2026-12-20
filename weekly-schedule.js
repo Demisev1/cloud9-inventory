@@ -23,9 +23,12 @@
             const parsed=JSON.parse(raw);
             if(!validate(parsed)) throw Error('Invalid saved schedule');
             state=C.migrate(parsed,today());
-            if(parsed.version===1) localStorage.setItem(key,JSON.stringify(state));
+            const needsOptions=!state.extraShiftOptionsAdded;
+            C.ensureShiftOptions(state);
+            if(parsed.version===1 || needsOptions) localStorage.setItem(key,JSON.stringify(state));
         }
     } catch(e) { storageOK=false; message('Could not load saved schedule. Export or import a backup before saving changes.'); }
+    C.ensureShiftOptions(state);
     try { document.body.classList.toggle('dark-mode',localStorage.getItem('syncventoryTheme')==='dark'); } catch(e) {}
     function save() {
         try { localStorage.setItem(key,JSON.stringify(state)); storageOK=true; }
@@ -254,7 +257,7 @@
         $('importBackup').onchange=async ev=>{
             const file=ev.target.files[0]; if(!file)return;
             try { const data=JSON.parse(await file.text());if(!validate(data))throw Error();
-                if(confirm('Replace the schedule on this device with this backup?')){state=C.migrate(data,today());save();close();render();}
+                if(confirm('Replace the schedule on this device with this backup?')){state=C.migrate(data,today());C.ensureShiftOptions(state);save();close();render();}
             } catch(e){$('manageError').textContent='Could not import this schedule backup.';}
         };
     }
