@@ -11,6 +11,7 @@
     function dateFrom(key) { const [y,m,d] = key.split('-').map(Number); return new Date(y,m-1,d,12); }
     function addDays(key, n) { const d = dateFrom(key); d.setDate(d.getDate()+n); return dateKey(d); }
     function sunday(key) { return addDays(key, -dateFrom(key).getDay()); }
+    function weekStart(key) { return addDays(key, -((dateFrom(key).getDay()+4)%7)); }
     function presets() {
         return [
             ['morning','Morning','08:00','16:00',0,'weekday'],
@@ -24,7 +25,7 @@
         ].map(([id,name,start,end,offset,group]) => ({id,name,start,end,startOffset:group==='weekend' && id==='weekend-overnight'?1:0,endOffset:offset,group}));
     }
     function initial() {
-        return {version:1, employees:names.map((name,i)=>({id:'e'+i,name,active:true})), presets:presets(), template:{}, weeks:{}};
+        return {version:2, employees:names.map((name,i)=>({id:'e'+i,name,active:true})), presets:presets(), template:{}, weeks:{}};
     }
     function minutes(time) {
         if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time || '')) return NaN;
@@ -51,6 +52,67 @@
     }
     function fromPlan(plan) {
         return {rows:Object.fromEntries(Object.entries(plan).map(([id,days])=>[id,Array.from({length:7},(_,i)=>({shifts:clone(days[i] || [])}))]))};
+    }
+    function applyRecurring(state, plan, selected, today) {
+        const active=new Set(state.employees.filter(e=>e.active).map(e=>e.id));
+        plan=Object.fromEntries(Object.entries(plan).filter(([id])=>active.has(id)));
+        state.template=clone(plan);
+        const current=weekStart(today);
+        for(const [key,w] of Object.entries(state.weeks)) {
+            if(key<current && key!==selected) continue;
+            for(const id of new Set([...Object.keys(w.rows),...Object.keys(plan)])) {
+                if(!active.has(id)) continue;
+                const days=w.rows[id] || Array.from({length:7},()=>({shifts:[]}));
+                days.forEach((d,i)=>{d.shifts=clone(plan[id]?.[i] || []);});
+                w.rows[id]=days;
+            }
+        }
+    }
+    function recurringDay(state,id,index,shifts,selected,today) {
+        if(!state.template[id]) state.template[id]=Array.from({length:7},()=>[]);
+        state.template[id][index]=clone(shifts);
+        for(const [key,w] of Object.entries(state.weeks)) {
+            if(key<weekStart(today) && key!==selected) continue;
+            if(!w.rows[id]) w.rows[id]=Array.from({length:7},()=>({shifts:[]}));
+            w.rows[id][index].shifts=clone(shifts);
+        }
+    }
+    function deactivate(state,id,today) {
+        const employee=state.employees.find(e=>e.id===id);
+        if(employee) employee.active=false;
+        delete state.template[id];
+        for(const [key,w] of Object.entries(state.weeks)) {
+            if(!w.rows[id] || key<weekStart(today)) continue;
+            w.rows[id].forEach((day,i)=>{if(addDays(key,i)>=today) day.shifts=[];});
+            if(!w.rows[id].some(d=>d.shifts.length || d.actual)) delete w.rows[id];
+        }
+    }
+    function migrate(state, today) {
+        if(state.version===2) return state;
+        if(state.version!==1) throw Error('Unsupported schedule version');
+        const old=clone(state), weeks={};
+        let plan=old.template;
+        if(!Object.values(plan).some(days=>days.some(shifts=>shifts.length))) {
+            const latest=Object.keys(old.weeks).sort().reverse().find(k=>
+                Object.values(old.weeks[k].rows).some(days=>days.some(d=>d.shifts.length)));
+            if(latest) plan=plannedRows(old.weeks[latest]);
+        }
+        const rotated=Object.fromEntries(Object.entries(plan).map(([id,days])=>
+            [id,Array.from({length:7},(_,i)=>clone(days[(i+3)%7] || []))]));
+        for(const [key,w] of Object.entries(old.weeks).sort()) {
+            for(const [id,days] of Object.entries(w.rows)) {
+                days.forEach((day,i)=>{
+                    const date=addDays(key,i), start=weekStart(date);
+                    const index=(dateFrom(date).getDay()+4)%7;
+                    if(!weeks[start]) weeks[start]={rows:{}};
+                    if(!weeks[start].rows[id]) weeks[start].rows[id]=Array.from({length:7},()=>({shifts:[]}));
+                    weeks[start].rows[id][index]=clone(day);
+                });
+            }
+        }
+        const result={...old,version:2,template:rotated,weeks};
+        applyRecurring(result,rotated,weekStart(today),today);
+        return result;
     }
     function totals(days) {
         return (days || []).reduce((t,d)=>{t.scheduled+=planned(d); t.actual+=actual(d); if(!d.actual && planned(d)>0)t.estimated=true; return t;},{scheduled:0,actual:0,estimated:false});
@@ -88,5 +150,5 @@
         if(end<10080) gaps.push([end,10080]);
         return {gaps,overlaps:[...new Set(overlaps)]};
     }
-    return {clone,dateKey,dateFrom,addDays,sunday,presets,initial,minutes,interval,validShift,duration,planned,actual,makeWeek,ensureWeek,plannedRows,fromPlan,totals,format,clipboard,coverage};
+    return {clone,dateKey,dateFrom,addDays,sunday,weekStart,presets,initial,minutes,interval,validShift,duration,planned,actual,makeWeek,ensureWeek,plannedRows,fromPlan,applyRecurring,recurringDay,deactivate,migrate,totals,format,clipboard,coverage};
 });

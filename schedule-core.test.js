@@ -38,3 +38,40 @@ test('coverage detects overlap and previous Saturday carryover', () => {
     assert.deepEqual(c.overlaps,['e0']);
     assert.equal(c.gaps[0][0],1200);
 });
+test('work week runs Wednesday through Tuesday', () => {
+    assert.equal(C.weekStart('2026-12-20'),'2026-12-16');
+    assert.equal(C.weekStart('2026-12-22'),'2026-12-16');
+    assert.equal(C.weekStart('2026-12-23'),'2026-12-23');
+});
+test('recurring edits update existing and new weeks without changing callouts', () => {
+    const s=C.initial(), current=C.ensureWeek(s,'2026-12-16'), next=C.ensureWeek(s,'2026-12-23');
+    const past=C.ensureWeek(s,'2026-12-09');
+    current.rows.e0[0].actual={hours:0,reason:'Called Out'};
+    C.recurringDay(s,'e0',0,[C.presets()[0]],'2026-12-16','2026-12-20');
+    assert.equal(C.planned(next.rows.e0[0]),8);
+    assert.equal(C.actual(current.rows.e0[0]),0);
+    assert.equal(C.planned(past.rows.e0[0]),0);
+    assert.equal(C.planned(C.ensureWeek(s,'2026-12-30').rows.e0[0]),8);
+});
+test('old Sunday weeks migrate actual adjustments to the correct date', () => {
+    const s=C.initial(); s.version=1;
+    const w=C.ensureWeek(s,'2026-12-20');
+    w.rows.e0[0].shifts=[C.presets()[0]];
+    w.rows.e0[0].actual={hours:0,reason:'Called Out'};
+    const m=C.migrate(s,'2026-12-20');
+    assert.equal(m.version,2);
+    assert.equal(C.actual(m.weeks['2026-12-16'].rows.e0[4]),0);
+    assert.equal(C.planned(C.ensureWeek(m,'2026-12-23').rows.e0[4]),8);
+});
+test('removing an employee preserves history and stops future shifts', () => {
+    const s=C.initial(), w=C.ensureWeek(s,'2026-12-16');
+    C.recurringDay(s,'e0',0,[C.presets()[0]],'2026-12-16','2026-12-20');
+    C.recurringDay(s,'e0',5,[C.presets()[0]],'2026-12-16','2026-12-20');
+    C.ensureWeek(s,'2026-12-23');
+    C.deactivate(s,'e0','2026-12-20');
+    assert.equal(s.employees[0].active,false);
+    assert.equal(C.planned(w.rows.e0[0]),8);
+    assert.equal(C.planned(w.rows.e0[5]),0);
+    assert.equal(s.weeks['2026-12-23'].rows.e0,undefined);
+    assert.equal(C.ensureWeek(s,'2026-12-30').rows.e0,undefined);
+});

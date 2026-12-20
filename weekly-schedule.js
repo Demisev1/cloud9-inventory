@@ -2,13 +2,14 @@
     'use strict';
     const C = ScheduleCore, $ = id => document.getElementById(id);
     const key = 'syncventoryWeeklyScheduleV1';
-    let state = C.initial(), storageOK = true, weekKey = C.sunday(C.dateKey(new Date())), mode = 'scheduled';
+    const today = () => C.dateKey(new Date());
+    let state = C.initial(), storageOK = true, weekKey = C.weekStart(today()), mode = 'scheduled';
     let editorDay = null;
     const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,9);
     const message = text => { $('status').textContent = text + (storageOK ? '' : ' Changes could not be saved in this browser. Export a backup.'); };
     function validate(s) {
-        return s && s.version===1 && Array.isArray(s.employees) && Array.isArray(s.presets) &&
+        return s && [1,2].includes(s.version) && Array.isArray(s.employees) && Array.isArray(s.presets) &&
             s.template && typeof s.template==='object' && s.weeks && typeof s.weeks==='object' &&
             s.employees.every(e=>e && typeof e.id==='string' && typeof e.name==='string') &&
             s.presets.every(p=>p && typeof p.id==='string' && typeof p.name==='string') &&
@@ -18,7 +19,12 @@
     }
     try {
         const raw = localStorage.getItem(key);
-        if(raw) { const parsed=JSON.parse(raw); if(!validate(parsed)) throw Error('Invalid saved schedule'); state=parsed; }
+        if(raw) {
+            const parsed=JSON.parse(raw);
+            if(!validate(parsed)) throw Error('Invalid saved schedule');
+            state=C.migrate(parsed,today());
+            if(parsed.version===1) localStorage.setItem(key,JSON.stringify(state));
+        }
     } catch(e) { storageOK=false; message('Could not load saved schedule. Export or import a backup before saving changes.'); }
     try { document.body.classList.toggle('dark-mode',localStorage.getItem('syncventoryTheme')==='dark'); } catch(e) {}
     function save() {
@@ -45,7 +51,7 @@
     function render() {
         const w=week(), people=employees();
         $('weekLabel').textContent=dateLabel(weekKey)+' – '+dateLabel(C.addDays(weekKey,6))+', '+C.dateFrom(C.addDays(weekKey,6)).getFullYear();
-        $('viewHelp').textContent=mode==='scheduled'?'Select a day to edit planned shifts.':'Select a day to review actual hours. Estimates follow the schedule until adjusted.';
+        $('viewHelp').textContent=mode==='scheduled'?'Select a day to edit the recurring schedule. Changes repeat every week.':'Select a day to review actual hours or record a callout for this week only.';
         let html='<table class="schedule-table"><thead><tr><th scope="col">Employee</th>';
         for(let i=0;i<7;i++) html+='<th scope="col">'+esc(dateLabel(C.addDays(weekKey,i)))+'</th>';
         html+='<th scope="col">Weekly total</th></tr></thead><tbody>';
@@ -91,7 +97,7 @@
     function openDay(id,i) {
         editorDay={id,i};
         const e=state.employees.find(p=>p.id===id), d=week().rows[id][i], date=C.addDays(weekKey,i);
-        const choices=state.presets.filter(p=>p.group==='any' || p.group===(i>=5?'weekend':'weekday'));
+        const choices=state.presets.filter(p=>p.group==='any' || p.group===([2,3].includes(i)?'weekend':'weekday'));
         if(mode==='scheduled') {
             let shifts=C.clone(d.shifts);
             function draw() {
@@ -115,7 +121,9 @@
                 $('shiftList').querySelectorAll('[data-remove]').forEach(el=>el.onclick=()=>{shifts.splice(+el.dataset.remove,1);draw();});
                 $('saveDay').onclick=()=>{
                     if(shifts.some(s=>Number.isFinite(s.hours)?s.hours<0||s.hours>48:!C.validShift(s))) { $('editError').textContent='Enter valid times and dates, with the end after the start.'; return; }
-                    d.shifts=shifts; close(); changed();
+                    d.shifts=shifts;
+                    if(e.active) C.recurringDay(state,id,i,shifts,weekKey,today());
+                    close(); changed();
                 };
             }
             draw();
@@ -155,23 +163,24 @@
     function navigate(k) { weekKey=k; render(); }
     $('prev').onclick=()=>navigate(C.addDays(weekKey,-7));
     $('next').onclick=()=>navigate(C.addDays(weekKey,7));
-    $('current').onclick=()=>navigate(C.sunday(C.dateKey(new Date())));
+    $('current').onclick=()=>navigate(C.weekStart(today()));
     document.querySelectorAll('[name=view]').forEach(r=>r.onchange=()=>{mode=r.value;render();});
-    $('saveDefault').onclick=()=>{state.template=C.plannedRows(week());save();message('Default schedule saved. Existing weeks are unchanged.');};
+    $('saveDefault').onclick=()=>{C.applyRecurring(state,C.plannedRows(week()),weekKey,today());save();render();};
     $('copyPrevious').onclick=()=>{
-        if(!confirm('Replace this week with the previous week’s planned shifts? Actual adjustments for this week will be kept.'))return;
+        if(!confirm('Use the previous week’s shifts as the recurring schedule? Actual adjustments will be kept.'))return;
         const prev=C.ensureWeek(state,C.addDays(weekKey,-7)), w=week(), plan=C.plannedRows(prev);
         replacePlan(w,plan); changed();
     };
     function replacePlan(w,plan) {
-        for(const e of state.employees.filter(e=>e.active || w.rows[e.id] || plan[e.id])) {
+        for(const e of state.employees.filter(e=>e.active)) {
             const days=w.rows[e.id] || Array.from({length:7},()=>({shifts:[]}));
             days.forEach((d,i)=>{d.shifts=C.clone(plan[e.id]?.[i] || []);});
             w.rows[e.id]=days;
         }
+        C.applyRecurring(state,C.plannedRows(w),weekKey,today());
     }
-    $('resetDefault').onclick=()=>{if(confirm('Replace planned shifts with the default schedule?')){replacePlan(week(),state.template);changed();}};
-    $('clear').onclick=()=>{if(confirm('Clear planned shifts for this week? Actual adjustments will be kept.')){replacePlan(week(),{});changed();}};
+    $('resetDefault').onclick=()=>{if(confirm('Restore the recurring schedule in this week?')){replacePlan(week(),state.template);changed();}};
+    $('clear').onclick=()=>{if(confirm('Clear the recurring schedule for current and future weeks? Actual adjustments will be kept.')){replacePlan(week(),{});changed();}};
     async function copy(which) {
         if(which==='actual' && C.totals(Object.values(week().rows).flat()).estimated &&
             !confirm('Some actual hours are estimates. Copy them anyway?')) return;
@@ -203,7 +212,12 @@
             '<button id="newPreset">Add preset</button><p id="manageError" role="alert"></p><div class="schedule-actions"><button id="saveManage">Save changes</button></div>'+
             '<h3>Schedule backup</h3><div class="schedule-actions"><button id="exportBackup">Export JSON</button><label>Import JSON<input id="importBackup" type="file" accept=".json,application/json"></label></div>');
         function collect() {
-            state.employees.forEach((e,i)=>{e.name=document.querySelector('[data-name="'+i+'"]').value.trim() || e.name; e.active=document.querySelector('[data-active="'+i+'"]').checked;});
+            state.employees.forEach((e,i)=>{
+                e.name=document.querySelector('[data-name="'+i+'"]').value.trim() || e.name;
+                const active=document.querySelector('[data-active="'+i+'"]').checked;
+                if(e.active && !active) C.deactivate(state,e.id,today());
+                else e.active=active;
+            });
             state.presets.forEach((p,i)=>{
                 for(const [attr,prop] of [['pname','name'],['pstart','start'],['pend','end'],['pgroup','group'],['pso','startOffset'],['peo','endOffset']]) {
                     const v=document.querySelector('[data-'+attr+'="'+i+'"]').value;
@@ -221,7 +235,7 @@
             if(b.dataset.up!==undefined || b.dataset.down!==undefined) {
                 const i=Number(b.dataset.up??b.dataset.down), j=i+(b.dataset.up!==undefined?-1:1);
                 [state.employees[i],state.employees[j]]=[state.employees[j],state.employees[i]];
-            } else if(b.dataset.delete!==undefined) state.employees[+b.dataset.delete].active=false;
+            } else if(b.dataset.delete!==undefined) C.deactivate(state,state.employees[+b.dataset.delete].id,today());
             else state.presets.splice(+b.dataset.pdelete,1);
             save();render();manage();
         });
@@ -238,7 +252,7 @@
         $('importBackup').onchange=async ev=>{
             const file=ev.target.files[0]; if(!file)return;
             try { const data=JSON.parse(await file.text());if(!validate(data))throw Error();
-                if(confirm('Replace the schedule on this device with this backup?')){state=data;save();close();render();}
+                if(confirm('Replace the schedule on this device with this backup?')){state=C.migrate(data,today());save();close();render();}
             } catch(e){$('manageError').textContent='Could not import this schedule backup.';}
         };
     }

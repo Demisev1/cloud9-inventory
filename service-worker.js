@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'syncventory-';
-const CACHE_NAME = `${CACHE_PREFIX}v2.2-schedule`;
+const CACHE_NAME = `${CACHE_PREFIX}v2.3-recurring-schedule`;
 const APP_SHELL = [
     './',
     './index.html',
@@ -76,3 +76,4 @@ self.addEventListener('fetch', event => {
         ? handleNavigation(request)
         : handleAsset(request));
 });
+
