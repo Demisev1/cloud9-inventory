@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const C=require('./schedule-core-v3.js'),F=require('./schedule-fixed-v4.js');
-const script=fs.readFileSync(__dirname+'/fixed-schedule-v7-ui.js','utf8');
+const C=require('./schedule-core-v3.js'),F=require('./schedule-fixed-v4.js'),H=require('./schedule-hours-v8.js');
+const script=fs.readFileSync(__dirname+'/fixed-schedule-v8-ui.js','utf8');
 function mount(storage={}) {
     const elements={};
     function element() {
@@ -23,7 +23,7 @@ function mount(storage={}) {
     for(const id of ['grid','status','dialogContent','editor','closeDialog','copyHours','manage']) elements[id]=element();
     let copied='';
     const document={getElementById:id=>elements[id],body:{classList:{toggle(){}}}};
-    vm.runInNewContext(script,{ScheduleCore:C,FixedSchedule:F,document,Date,Math,
+    vm.runInNewContext(script,{ScheduleCore:C,ScheduleHours:H,document,Date,Math,
         localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v},
         navigator:{clipboard:{writeText:async t=>{copied=t;}}}});
     return {elements,storage,copied:()=>copied};
@@ -60,4 +60,18 @@ test('coverage can be assigned from every employee card',()=>{
     saved.fixedSchedule.days[0].forEach((slot,i)=>{
         assert.equal(slot.coverId,state.employees[(i+1)%state.employees.length].id);
     });
+});
+test('late adjustment is visible and copied for the selected worker',async()=>{
+    const app=mount(),e=app.elements;
+    e.grid.onclick({target:{closest:()=>({dataset:{day:'0',slot:'0'}})}});
+    e.employee.value='e1';e.saveSlot.onclick();
+    const id=JSON.parse(app.storage.syncventoryWeeklyScheduleV1).fixedSchedule.days[0][0].id;
+    e.grid.onclick({target:{closest:()=>({dataset:{day:'0',id}})}});
+    e.adjustHours.checked=true;e.adjustHours.onchange();
+    e.adjustStart.value='09:00';e.adjustStart.oninput();
+    assert.match(e.hoursPreview.textContent,/7.5 h/);
+    e.saveSlot.onclick();
+    assert.match(e.grid.innerHTML,/adjustment-note/);
+    await e.copyHours.onclick();
+    assert.match(app.copied(),/Shane = 7.5/);
 });

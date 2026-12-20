@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="workspaces.css">
-    <link rel="stylesheet" href="weekly-schedule-grid-v3.css">
+    <link rel="stylesheet" href="fixed-schedule-v8.css">
 </head>
 <body>
 <main class="app schedule-app">
@@ -34,7 +34,8 @@
 </main>
 <script src="schedule-core-v3.js"></script>
 <script src="schedule-fixed-v4.js"></script>
-<script src="fixed-schedule-v7-ui.js"></script>
+<script src="schedule-hours-v8.js"></script>
+<script src="fixed-schedule-v8-ui.js"></script>
 <script>
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('service-worker.js', {updateViaCache:'none'}).catch(() => {});
