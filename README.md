@@ -1,6 +1,6 @@
 # Syncventory
 
-Syncventory is a browser-based operations toolkit for inventory reports, vendor orders, warehouse transfers, and cash reconciliation.
+Syncventory is a browser-based operations toolkit for inventory reports, vendor orders, warehouse transfers, cash reconciliation, and weekly employee scheduling.
 
 ## Run locally
 
@@ -24,3 +24,15 @@ Discord sending requires an internet connection and the local Discord sender/hel
 - Improved keyboard focus, modal behavior, reduced-motion support, and status announcements.
 - Made the cash guide appear only on first use while keeping it available from **How to Use**.
 - Hardened offline caching so missing assets no longer fall back to the home page and unrelated origin caches are preserved.
+
+## Repository layout
+
+- `index.html`, `script.js`, and `styles.css` provide the main workspace.
+- `weekly-schedule.html` and the referenced schedule scripts provide the weekly schedule.
+- `cash-reconciliation.*` contains the cash reconciliation tool.
+- `service-worker.js` manages offline caching.
+- `tests/` contains automated schedule tests.
+
+## Run tests
+
+With Node.js installed, run `node --test "tests/*.test.js"` from the repository root.

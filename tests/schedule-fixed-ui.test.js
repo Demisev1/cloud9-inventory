@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
-const C=require('./schedule-core-v3.js'),F=require('./schedule-fixed-v4.js'),H=require('./schedule-hours-v8.js');
-const script=fs.readFileSync(__dirname+'/fixed-schedule-v8-ui.js','utf8');
+const C=require('../schedule-core-v3.js'),F=require('../schedule-fixed-v4.js'),H=require('../schedule-hours-v8.js');
+const script=fs.readFileSync(__dirname+'/../fixed-schedule-v8-ui.js','utf8');
 function mount(storage={}) {
     const elements={};
     function element() {

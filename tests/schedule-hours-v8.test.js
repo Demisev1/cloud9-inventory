@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const C=require('./schedule-core-v3.js'),F=require('./schedule-fixed-v4.js'),H=require('./schedule-hours-v8.js');
+const C=require('../schedule-core-v3.js'),F=require('../schedule-fixed-v4.js'),H=require('../schedule-hours-v8.js');
 test('late arrivals change copied hours without changing the scheduled shift',()=>{
     const s=C.initial();F.initialize(s,'2026-12-20');
     F.saveSlot(s,0,{id:'a',employeeId:'e1',shift:{start:'08:00',end:'16:00'},

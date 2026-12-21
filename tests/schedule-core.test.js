@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const C = require('./schedule-core.js');
+const C = require('../schedule-core-v3.js');
 
 test('all eight presets have the requested durations and dates', () => {
     const p=C.presets();

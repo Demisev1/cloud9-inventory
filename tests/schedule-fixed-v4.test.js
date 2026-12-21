@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const C=require('./schedule-core-v3.js'),F=require('./schedule-fixed-v4.js');
+const C=require('../schedule-core-v3.js'),F=require('../schedule-fixed-v4.js');
 test('existing schedule and coverage migrate once into the fixed schedule',()=>{
     const s=C.initial(),key=C.weekStart('2026-12-20');
     C.recurringDay(s,'e1',0,[C.presets()[0]],key,'2026-12-20');
