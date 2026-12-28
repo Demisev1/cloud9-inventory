@@ -347,9 +347,13 @@ function buildTable(headers, rows, negativeIndexesByRow, copyNotice, productName
     const thead = document.createElement('thead');
     const headerRow = document.createElement('tr');
 
-    headers.forEach(h => {
+    const barcodeIndexes = headers.map((h, i) => InventoryBarcodes.isBarcodeHeader(h) ? i : -1).filter(i => i !== -1);
+    const firstBarcode = barcodeIndexes[0];
+    headers.forEach((h, i) => {
+        if (barcodeIndexes.includes(i) && i !== firstBarcode) return;
         const th = document.createElement('th');
-        th.textContent = h || '';
+        th.textContent = i === firstBarcode ? 'Barcode' : (h || '');
+        if (i === firstBarcode) th.classList.add('inventory-barcode-col');
         headerRow.appendChild(th);
     });
     const recountHeader = document.createElement('th');
@@ -364,8 +368,16 @@ function buildTable(headers, rows, negativeIndexesByRow, copyNotice, productName
     rows.forEach((cols, rowIndex) => {
         const tr = document.createElement('tr');
         cols.forEach((val, colIndex) => {
+            if (barcodeIndexes.includes(colIndex) && colIndex !== firstBarcode) return;
             const td = document.createElement('td');
-            td.textContent = val;
+            if (colIndex === firstBarcode) {
+                td.classList.add('inventory-barcode-cell');
+                InventoryBarcodes.values(cols, barcodeIndexes).forEach(value => {
+                    td.appendChild(InventoryBarcodes.element(value, document));
+                });
+            } else {
+                td.textContent = val;
+            }
 
             if (negativeIndexesByRow[rowIndex] && negativeIndexesByRow[rowIndex].has(colIndex)) {
                 td.classList.add('negative');
@@ -5586,6 +5598,12 @@ document.addEventListener('DOMContentLoaded', () => {
             processCurrentFile();
         }
     });
+
+    function updateInventoryPrintLayout() {
+        document.body.classList.toggle('inventory-barcode-print', currentMode === 'negative' || currentMode === 'allByCategory');
+    }
+    window.addEventListener('beforeprint', updateInventoryPrintLayout);
+    window.addEventListener('afterprint', () => document.body.classList.remove('inventory-barcode-print'));
 
     function printCurrentView() {
         const storeName = currentMode === 'transferHelper'

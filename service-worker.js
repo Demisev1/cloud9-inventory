@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'syncventory-';
-const CACHE_NAME = `${CACHE_PREFIX}v3.7-clean-repository`;
+const CACHE_NAME = `${CACHE_PREFIX}v3.8-inventory-barcodes`;
 const APP_SHELL = [
     './',
     './index.html',
@@ -12,6 +12,8 @@ const APP_SHELL = [
     './styles.css',
     './workspaces.css',
     './script.js',
+    './inventory-barcodes.js',
+    './inventory-barcodes.css',
     './cash-reconciliation.html',
     './cash-reconciliation.css',
     './cash-reconciliation.js',

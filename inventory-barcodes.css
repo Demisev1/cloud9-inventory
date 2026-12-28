@@ -1,0 +1,27 @@
+/* Compact, vector barcodes for inventory reports. */
+.inventory-barcode-col { width: 1%; white-space: nowrap; }
+.inventory-barcode-cell { vertical-align: middle; }
+.inventory-barcode { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 2px 0; }
+.inventory-barcode svg { display: block; background: #fff; flex: none; max-width: none; }
+.inventory-barcode span { font: 11px/1.2 monospace; overflow-wrap: anywhere; }
+
+@page inventory-report { size: landscape; margin: 8mm; }
+@media print {
+    body.inventory-barcode-print { page: inventory-report; }
+    body.inventory-barcode-print .app { padding: 0 !important; margin: 0 !important; width: 100% !important; max-width: none !important; }
+    body.inventory-barcode-print .table-wrapper,
+    body.inventory-barcode-print .category-group { display: block; overflow: visible !important; width: 100% !important; max-width: none !important; box-shadow: none !important; border: 0; }
+    body.inventory-barcode-print .category-group { break-inside: auto; page-break-inside: auto; margin: 0 0 4mm; }
+    body.inventory-barcode-print .category-group h3 { break-after: avoid; }
+    body.inventory-barcode-print .table-wrapper table { width: 100% !important; min-width: 0 !important; table-layout: auto; border-collapse: collapse; font-size: 8pt !important; }
+    body.inventory-barcode-print .table-wrapper thead { display: table-header-group; }
+    body.inventory-barcode-print .table-wrapper tr { break-inside: avoid; page-break-inside: avoid; }
+    body.inventory-barcode-print .table-wrapper th,
+    body.inventory-barcode-print .table-wrapper td { padding: 1mm 1.2mm !important; white-space: normal; overflow-wrap: anywhere; }
+    body.inventory-barcode-print .inventory-barcode-col,
+    body.inventory-barcode-print .inventory-barcode-cell { width: 1%; white-space: nowrap; overflow-wrap: normal; }
+    body.inventory-barcode-print .inventory-barcode { margin: 0; gap: 0; }
+    body.inventory-barcode-print .inventory-barcode svg { height: 10mm; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    body.inventory-barcode-print .inventory-barcode span { color: #000; font-size: 7pt; }
+    body.inventory-barcode-print .recount-box { width: 15mm; height: 4mm; }
+}
