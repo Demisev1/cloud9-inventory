@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'syncventory-';
-const CACHE_NAME = `${CACHE_PREFIX}v3.8-inventory-barcodes`;
+const CACHE_NAME = `${CACHE_PREFIX}v3.9-compact-inventory-print`;
 const APP_SHELL = [
     './',
     './index.html',

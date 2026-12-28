@@ -14,8 +14,8 @@ test('report tables consolidate barcode columns and leave missing barcodes blank
     const document={createElement:tag=>new Element(tag),createElementNS:(_,tag)=>new Element(tag)};
     const context={document,InventoryBarcodes:B,attachCopyHandler:()=>{}};
     vm.runInNewContext(section,context);
-    const table=context.buildTable(['Barcode #1','Barcode #2','Product name','Qty'],
-        [['001234','001234','A','-1'],['—','—','B','2']], [new Set([3]),new Set()],null,2);
+    const table=context.buildTable(['ID','SKU','Barcode #1','Barcode #2','Product name','Qty'],
+        [['99','123','001234','001234','A','-1'],['98','124','—','—','B','2']], [new Set([5]),new Set()],null,4);
     const head=table.children[0].children[0].children;
     const rows=table.children[1].children;
     assert.deepEqual(head.map(x=>x.textContent),['Barcode','Product name','Qty','Recount']);

@@ -25,3 +25,7 @@
     body.inventory-barcode-print .inventory-barcode span { color: #000; font-size: 7pt; }
     body.inventory-barcode-print .recount-box { width: 15mm; height: 4mm; }
 }
+
+@media print {
+    .skip-link { display: none !important; visibility: hidden !important; }
+}

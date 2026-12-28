@@ -20,6 +20,9 @@
     function isBarcodeHeader(header) {
         return /^(?:barcode|bar code|upc|ean)(?:[\s#\d_-]*)$/i.test(String(header || '').trim());
     }
+    function isIdentifierHeader(header) {
+        return /^(?:id|item id|product id|sku|sku number|sku #)$/i.test(String(header || '').trim().replace(/\s+/g, ' '));
+    }
     function clean(value) {
         const s = String(value ?? '').trim();
         return !s || /^(?:—|–|-|n\/a|null)$/i.test(s) ? '' : s;
@@ -75,5 +78,5 @@
         wrap.appendChild(text);
         return wrap;
     }
-    return {isBarcodeHeader, clean, values, encode, element};
+    return {isBarcodeHeader, isIdentifierHeader, clean, values, encode, element};
 });
