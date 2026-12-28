@@ -5,14 +5,16 @@
 .inventory-barcode svg { display: block; background: #fff; flex: none; max-width: none; }
 .inventory-barcode span { font: 11px/1.2 monospace; overflow-wrap: anywhere; }
 
-@page inventory-report { size: landscape; margin: 8mm; }
+@page inventory-report { size: portrait; margin: 8mm; }
 @media print {
     body.inventory-barcode-print { page: inventory-report; }
     body.inventory-barcode-print .app { padding: 0 !important; margin: 0 !important; width: 100% !important; max-width: none !important; }
     body.inventory-barcode-print .table-wrapper,
     body.inventory-barcode-print .category-group { display: block; overflow: visible !important; width: 100% !important; max-width: none !important; box-shadow: none !important; border: 0; }
     body.inventory-barcode-print .category-group { break-inside: auto; page-break-inside: auto; margin: 0 0 4mm; }
-    body.inventory-barcode-print .category-group h3 { break-after: avoid; }
+    body.inventory-barcode-print .inventory-category-col,
+    body.inventory-barcode-print .category-group > h3,
+    body.inventory-barcode-print .category-summary { display: none !important; }
     body.inventory-barcode-print .table-wrapper table { width: 100% !important; min-width: 0 !important; table-layout: auto; border-collapse: collapse; font-size: 8pt !important; }
     body.inventory-barcode-print .table-wrapper thead { display: table-header-group; }
     body.inventory-barcode-print .table-wrapper tr { break-inside: avoid; page-break-inside: avoid; }

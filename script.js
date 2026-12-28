@@ -350,11 +350,13 @@ function buildTable(headers, rows, negativeIndexesByRow, copyNotice, productName
     const barcodeIndexes = headers.map((h, i) => InventoryBarcodes.isBarcodeHeader(h) ? i : -1).filter(i => i !== -1);
     const firstBarcode = barcodeIndexes[0];
     const isIdentifier = i => InventoryBarcodes.isIdentifierHeader(headers[i]);
+    const isCategory = i => /^(?:category|categories|department|dept|class|group|type)$/i.test(String(headers[i] || '').trim());
     headers.forEach((h, i) => {
         if (isIdentifier(i) || (barcodeIndexes.includes(i) && i !== firstBarcode)) return;
         const th = document.createElement('th');
         th.textContent = i === firstBarcode ? 'Barcode' : (h || '');
         if (i === firstBarcode) th.classList.add('inventory-barcode-col');
+        if (isCategory(i)) th.classList.add('inventory-category-col');
         headerRow.appendChild(th);
     });
     const recountHeader = document.createElement('th');
@@ -371,6 +373,7 @@ function buildTable(headers, rows, negativeIndexesByRow, copyNotice, productName
         cols.forEach((val, colIndex) => {
             if (isIdentifier(colIndex) || (barcodeIndexes.includes(colIndex) && colIndex !== firstBarcode)) return;
             const td = document.createElement('td');
+            if (isCategory(colIndex)) td.classList.add('inventory-category-col');
             if (colIndex === firstBarcode) {
                 td.classList.add('inventory-barcode-cell');
                 InventoryBarcodes.values(cols, barcodeIndexes).forEach(value => {
@@ -4366,10 +4369,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const tableWidth = pageWidth - (margin * 2);
         const columns = [
             { label: 'BARCODE', width: 120, align: 'left' },
-            { label: 'PRODUCT NAME', width: 215, align: 'left' },
-            { label: 'CATEGORY', width: 115, align: 'left' },
+            { label: 'PRODUCT NAME', width: 310, align: 'left' },
             { label: 'QTY', width: 38, align: 'center' },
-            { label: 'RECOUNT', width: tableWidth - 120 - 215 - 115 - 38, align: 'left' }
+            { label: 'RECOUNT', width: tableWidth - 120 - 310 - 38, align: 'left' }
         ];
         const columnPositions = [];
         let nextX = margin;
@@ -4380,7 +4382,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const barcodeIndexes = report.headers.map((h, i) => InventoryBarcodes.isBarcodeHeader(h) ? i : -1).filter(i => i !== -1);
         const productIndex = report.productNameIndex;
-        const categoryIndex = report.categoryIndex;
         const qtyIndex = report.quantityIndex;
         const pages = [];
         let commands = [];
@@ -4458,12 +4459,11 @@ document.addEventListener('DOMContentLoaded', () => {
         function drawRow(row) {
             const barcodeValues = InventoryBarcodes.values(row, barcodeIndexes);
             const product = productIndex === -1
-                ? row.filter((_, i) => !InventoryBarcodes.isIdentifierHeader(report.headers[i]) && !barcodeIndexes.includes(i)).join(' | ')
+                ? row.filter((_, i) => !InventoryBarcodes.isIdentifierHeader(report.headers[i]) && !barcodeIndexes.includes(i) && i !== report.categoryIndex).join(' | ')
                 : cellValue(row, productIndex);
             const productLines = wrapText(product, Math.floor((columns[1].width - 12) / 5.2));
-            const categoryLines = wrapText(cellValue(row, categoryIndex), Math.floor((columns[2].width - 12) / 5.2));
             const qty = cellValue(row, qtyIndex);
-            const rowHeight = Math.max(36, 18 + Math.max(productLines.length, categoryLines.length, 1) * 10, barcodeValues.length * 38 + 6);
+            const rowHeight = Math.max(36, 18 + Math.max(productLines.length, 1) * 10, barcodeValues.length * 38 + 6);
             ensureRowSpace(rowHeight);
             columns.forEach((column, index) => drawCell(columnPositions[index], y, column.width, rowHeight));
             barcodeValues.forEach((value, index) => {
@@ -4480,10 +4480,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 addText(value, columnPositions[0] + 5, top - 32, 7);
             });
             addWrappedText(productLines, columnPositions[1] + 6, y, 7.5);
-            addWrappedText(categoryLines, columnPositions[2] + 6, y, 7.5);
             const qtyNumber = parseNumber(qty);
             const qtyColor = Number.isFinite(qtyNumber) && qtyNumber < 0 ? '0.75 0 0 rg' : '0 0 0 rg';
-            addText(qty, columnPositions[3] + 9, y - 16, 9, true, qtyColor);
+            addText(qty, columnPositions[2] + 9, y - 16, 9, true, qtyColor);
             y -= rowHeight;
         }
 
