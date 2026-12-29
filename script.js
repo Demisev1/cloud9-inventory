@@ -509,6 +509,43 @@ function renderTable(container, report, copyNotice, selectedCategory, searchTerm
         });
 }
 
+function setupNegativeNotes(input, clearButton, status, browser) {
+    const key = 'negativeReportManagerNotes';
+    const hint = status.textContent;
+    function display(value) {
+        input.value = value ?? '';
+        clearButton.disabled = !input.value;
+    }
+
+    function save() {
+        clearButton.disabled = !input.value;
+        try {
+            if (input.value) browser.localStorage.setItem(key, input.value);
+            else browser.localStorage.removeItem(key);
+            status.textContent = hint;
+        } catch {
+            status.textContent = input.value
+                ? 'Browser storage unavailable. Notes will only last until you reload.'
+                : 'Cleared on screen. Browser storage could not be updated.';
+        }
+    }
+
+    try {
+        display(browser.localStorage.getItem(key));
+    } catch {
+        status.textContent = 'Browser storage unavailable. Notes will only last until you reload.';
+    }
+    input.addEventListener('input', save);
+    clearButton.addEventListener('click', () => {
+        display('');
+        save();
+        input.focus();
+    });
+    browser.addEventListener('storage', event => {
+        if (event.key === key || event.key === null) display(event.newValue);
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const discordWebhookStorageKey = 'negativeReportDiscordWebhooks';
     const storeStorageKey = 'negativeReportStores';
@@ -692,6 +729,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const orderGuideToggle = document.getElementById('orderGuideToggle');
     const orderGuideTooltip = document.getElementById('orderGuideTooltip');
     const reportManagerNotesInput = document.getElementById('reportManagerNotesInput');
+    const fullManagerNotesInput = document.getElementById('fullManagerNotesInput');
+    setupNegativeNotes(reportManagerNotesInput, document.getElementById('clearNegativeNotes'),
+        document.getElementById('negativeNotesStatus'), window);
     const orderManagerNotesInput = document.getElementById('orderManagerNotesInput');
     const transferManagerNotesInput = document.getElementById('transferManagerNotesInput');
     const warehouseManagerNotesInput = document.getElementById('warehouseManagerNotesInput');
@@ -3882,32 +3922,22 @@ document.addEventListener('DOMContentLoaded', () => {
         return storeNames.find(store => store.toLowerCase() === typedStore.toLowerCase()) || '';
     }
 
+    function managerNotesInput(mode) {
+        switch (mode) {
+            case 'negative': return reportManagerNotesInput;
+            case 'allByCategory': return fullManagerNotesInput;
+            case 'orderHelper': return orderManagerNotesInput;
+            case 'transferHelper': return transferManagerNotesInput;
+            case 'warehouseOrder': return warehouseManagerNotesInput;
+        }
+    }
+
     function getManagerNotes(mode = currentMode) {
-        const noteInput = mode === 'orderHelper'
-            ? orderManagerNotesInput
-            : mode === 'transferHelper'
-                ? transferManagerNotesInput
-                : mode === 'warehouseOrder'
-                    ? warehouseManagerNotesInput
-                    : (reportManagerNotesInput);
-        return noteInput ? noteInput.value.trim() : '';
+        return managerNotesInput(mode)?.value.trim() || '';
     }
 
     function appendManagerNotes(content, notes = getManagerNotes()) {
         return notes ? `${content}\n\nManager Notes:\n${notes}` : content;
-    }
-
-    function clearManagerNotes(mode = currentMode) {
-        const noteInput = mode === 'orderHelper'
-            ? orderManagerNotesInput
-            : mode === 'transferHelper'
-                ? transferManagerNotesInput
-                : mode === 'warehouseOrder'
-                    ? warehouseManagerNotesInput
-                    : (reportManagerNotesInput);
-        if (noteInput) {
-            noteInput.value = '';
-        }
     }
 
     function getReportFileName(storeName, extension = 'pdf', mode = currentMode) {
@@ -4640,7 +4670,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const rowText = lastReport.mode === 'negative' ? '' : `\nRows: ${visibleRowCount}`;
                 content = `**${inventoryTitle}**\nStore: ${storeName}\nDate: ${new Date().toLocaleDateString()}${rowText}${categoryText}${inventorySearchText}`;
             }
-            const managerNotes = getManagerNotes(lastReport.mode);
+            const sentMode = lastReport.mode;
+            const managerNotes = getManagerNotes(sentMode);
             const attachments = isOrderHelperReport
                 ? buildOrderDiscordAttachments(orderRowsForDiscord, storeName)
                 : isTransferHelperReport
@@ -4690,7 +4721,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const notice = `${storeName},\n\nA warehouse transfer has been submitted for your location. Please coordinate with the warehouse manager regarding pickup availability and timing. Once the order arrives at your store, make sure it is received in the system.`;
                 await postDiscord(transferNotificationWebhookUrl, appendManagerNotes(notice, managerNotes));
             }
-            clearManagerNotes(lastReport.mode);
+            // Keep negative notes across sends. Don't erase edits made while a send was pending.
+            if (sentMode !== 'negative' && getManagerNotes(sentMode) === managerNotes) {
+                managerNotesInput(sentMode).value = '';
+            }
             if (isWarehouseOrderReport) {
                 showNotice(warehouseTransferOnlyMode
                     ? `Sent ${warehouseStoreTargets.length} transfer CSV file(s) to ${warehouseStoreName}.`
@@ -4992,6 +5026,8 @@ document.addEventListener('DOMContentLoaded', () => {
         
         const isFullInventoryMode = currentMode === 'allByCategory';
 
+        document.getElementById('negativeNotesField').hidden = !isNegativeMode;
+        document.getElementById('fullNotesField').hidden = !isFullInventoryMode;
         categoryFilterField.hidden = !isFullInventoryMode;
         searchField.hidden = !isFullInventoryMode;
         controlsPanel.hidden = (isTransferMode || isWarehouseMode);

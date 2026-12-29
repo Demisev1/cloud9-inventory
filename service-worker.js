@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'syncventory-';
-const CACHE_NAME = `${CACHE_PREFIX}v4.1-inventory-locations`;
+const CACHE_NAME = `${CACHE_PREFIX}v4.2-manager-notes`;
 const APP_SHELL = [
     './',
     './index.html',
