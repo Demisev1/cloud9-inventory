@@ -3656,7 +3656,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderStoreControls() {
-        renderStoreButtons();
+        if (locations.length) {
+            // Settings may change aliases or add/remove a destination.
+            setInventoryLocations([]);
+            processCurrentFile();
+        } else {
+            renderStoreButtons();
+        }
         renderStoreManager();
         hydrateDiscordWebhookInputs();
         populateTransferStoreSelects();
@@ -3664,16 +3670,22 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderStoreButtons() {
-        const selectedStore = getSelectedStoreName();
+        const selectedStore = storeInput.value;
         storeShortcuts.innerHTML = '';
         storeButtons = [];
 
-        storeNames.forEach(store => {
+        const extras = locations.filter(entry => !entry.store).map(entry => entry.label);
+        [...storeNames, ...extras].forEach(store => {
             const button = document.createElement('button');
             button.className = 'store-btn';
             button.type = 'button';
             button.dataset.store = store;
-            button.textContent = store;
+            const location = locations.find(entry => entry.label === store);
+            button.disabled = locations.length > 0 && !location;
+            button.textContent = location && currentMode === 'negative'
+                ? store + ' (' + location.negativeCount + ')' : store;
+            if (location) button.title = location.source + ' · ' + location.negativeCount + ' negative';
+            if (button.disabled) button.title = 'No quantities for this location in this CSV';
             button.classList.toggle('active', store === selectedStore);
             button.addEventListener('click', () => {
                 setStoreName(store);
@@ -4355,12 +4367,12 @@ document.addEventListener('DOMContentLoaded', () => {
         return createPdfBlob(pages, pageWidth, pageHeight);
     }
 
-    function buildDiscordPdfBlob(report, storeName) {
+    function buildDiscordPdfBlob(report, storeName, unfilteredRows = null) {
         if (report.mode === 'orderHelper') {
             return buildOrderDiscordPdfBlob(storeName);
         }
 
-        const visibleRows = getFilteredRows(report, selectedCategory, searchTerm).rows;
+        const visibleRows = unfilteredRows ?? getFilteredRows(report, selectedCategory, searchTerm).rows;
         const dateText = new Date().toLocaleDateString();
         const titleText = report.mode === 'allByCategory' ? 'Full Inventory Report' : getNegativeStockReportTitle();
         const pageWidth = 612;
@@ -4762,8 +4774,207 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 120);
     }
 
+    // Keep the original rows in memory for both inventory modes. Never put the
+    // combined Qty cell into a store report, CSV download or Discord attachment.
+    let inventoryCache = null;
+    let inventoryRead = 0;
+    let locations = [];
+    const locationControl = id => document.getElementById(id);
+    const locationBar = locationControl('locationBar');
+    const compareDialog = locationControl('locationCompare');
+    const batchDialog = locationControl('locationBatch');
+    const storeCsv = locationControl('storeCsv');
+    const negativeBatch = locationControl('negativeBatch');
+
+    function setInventoryLocations(next) {
+        locations = next;
+        locationBar.hidden = !locations.length;
+        if (!locations.length && storeInput.value && !getSelectedStoreName()) storeInput.value = '';
+        renderStoreButtons();
+    }
+
+    function displayInventory() {
+        let rows = inventoryCache.rows;
+        const source = inventoryCache.multi;
+        if (source) {
+            const location = locations.find(entry => entry.label === storeInput.value);
+            negativeBatch.hidden = currentMode !== 'negative';
+            storeCsv.disabled = true;
+            locationControl('locationStatus').textContent = location
+                ? location.source + ' · ' + location.negativeCount + ' negative'
+                : source.count.toLocaleString() + ' products · ' + locations.length + ' locations';
+            if (!location) {
+                lastReport = null;
+                printBtn.disabled = sendDiscordBtn.disabled = true;
+                tableContainer.innerHTML = '<p class="empty-state">Pick a store for its report or choose All Stores to compare quantities.</p>';
+                updateHeader('', currentFile.name, 0, null, currentMode);
+                return;
+            }
+            rows = source.forStore(location.id);
+        }
+
+        const report = currentMode === 'allByCategory'
+            ? findAllRowsByCategory(rows)
+            : findNegativeRowsFilteringColumns(rows, {
+                includeSurplus: surplusToggle.checked,
+                surplusThreshold: getSurplusThreshold()
+            });
+        lastReport = report;
+        populateCategoryFilter(report);
+        renderTable(tableContainer, report, copyNotice, selectedCategory, searchTerm);
+        const count = getVisibleRowCount(report);
+        updateHeader(storeInput.value, currentFile.name, count, report.totalRows, report.mode);
+        printBtn.disabled = count === 0;
+        sendDiscordBtn.disabled = !count || (source && !getSelectedStoreName());
+        storeCsv.disabled = !count;
+    }
+
+    storeCsv.addEventListener('click', () => {
+        if (!locations.length || !lastReport) return;
+        const visible = getFilteredRows(lastReport, selectedCategory, searchTerm).rows;
+        const csv = InventoryLocations.csv(lastReport, visible);
+        downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), getReportFileName(storeInput.value, 'csv'));
+    });
+
+    const compareSearch = locationControl('compareSearch');
+    const compareNegative = locationControl('compareNegative');
+    const compareRows = locationControl('compareRows');
+    const pageSize = 75;
+    let compareStart = 0;
+    function comparePage(start = 0) {
+        compareStart = start;
+        const items = inventoryCache.multi.search(compareSearch.value, compareNegative.checked);
+        const end = Math.min(items.length, start + pageSize);
+        compareRows.replaceChildren();
+        for (const item of items.slice(start, end)) {
+            const tr = compareRows.insertRow();
+            const product = tr.insertCell();
+            product.textContent = item.name;
+            const codes = document.createElement('small');
+            codes.textContent = item.labels.join(' · ');
+            product.appendChild(codes);
+            for (const location of locations) {
+                const cell = tr.insertCell();
+                const qty = item.amounts.get(location.id);
+                cell.textContent = qty ?? '—';
+                if (Number(qty) < 0) cell.classList.add('negative');
+            }
+        }
+        compareRows.closest('.location-grid').scrollTop = 0;
+        locationControl('compareCount').textContent = items.length
+            ? (start + 1) + '–' + end + ' of ' + items.length + ' products'
+            : 'No matching products';
+        locationControl('compareBack').disabled = !start;
+        locationControl('compareNext').disabled = end >= items.length;
+    }
+
+    locationControl('compareStores').addEventListener('click', () => {
+        const head = locationControl('compareHead');
+        head.replaceChildren();
+        for (const label of ['Product / barcode', ...locations.map(entry => entry.label)]) {
+            const cell = document.createElement('th');
+            cell.scope = 'col';
+            cell.textContent = label;
+            head.appendChild(cell);
+        }
+        compareSearch.value = searchTerm;
+        compareNegative.checked = currentMode === 'negative';
+        comparePage();
+        compareDialog.showModal();
+    });
+    locationControl('compareBack').addEventListener('click', () => comparePage(compareStart - pageSize));
+    locationControl('compareNext').addEventListener('click', () => comparePage(compareStart + pageSize));
+    locationControl('compareClose').addEventListener('click', () => compareDialog.close());
+    compareSearch.addEventListener('input', () => comparePage());
+    compareNegative.addEventListener('change', () => comparePage());
+
+    const batchConfirm = locationControl('batchConfirm');
+    const batchClose = locationControl('batchClose');
+    const batchStatus = locationControl('batchStatus');
+    let batchRunning = false;
+    let targets = [];
+
+    function updateBatchCount() {
+        const count = targets.filter(target => target.input.checked).length;
+        batchConfirm.disabled = !count;
+        batchStatus.textContent = count + ' selected';
+    }
+
+    negativeBatch.addEventListener('click', () => {
+        if (batchRunning || !locations.length || currentMode !== 'negative') return;
+        const list = locationControl('batchTargets');
+        list.replaceChildren();
+        batchClose.textContent = 'Cancel';
+        batchConfirm.hidden = false;
+        const plan = InventoryLocations.deliveryPlan(locations, storeNames, discordWebhooks);
+        targets = plan.map(entry => {
+            const label = document.createElement('label');
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.disabled = Boolean(entry.skip);
+            input.checked = !entry.skip;
+            input.addEventListener('change', updateBatchCount);
+            const status = document.createElement('span');
+            status.textContent = entry.skip || 'Ready';
+            const name = entry.label === entry.source ? entry.label : entry.label + ' (' + entry.source + ')';
+            label.append(input, name + ' · ' + entry.negativeCount, status);
+            list.appendChild(label);
+            return { ...entry, input, status };
+        });
+        updateBatchCount();
+        batchDialog.showModal();
+    });
+
+    batchClose.addEventListener('click', () => batchDialog.close());
+    batchDialog.addEventListener('cancel', event => {
+        if (batchRunning) event.preventDefault();
+    });
+    batchDialog.addEventListener('close', () => { targets = []; });
+    batchConfirm.addEventListener('click', async () => {
+        if (batchRunning || !batchDialog.open || batchConfirm.hidden) return;
+        const selected = targets.filter(target => !target.skip && target.input.checked);
+        if (!selected.length) return;
+        const source = inventoryCache.multi;
+        batchRunning = true;
+        batchConfirm.hidden = true;
+        batchClose.disabled = true;
+        targets.forEach(target => {
+            target.input.disabled = true;
+            if (!target.skip && !target.input.checked) target.status.textContent = 'Skipped';
+        });
+        let completed = 0;
+        for (const target of selected) {
+            target.status.textContent = 'Sending…';
+            batchStatus.textContent = 'Sending ' + (++completed) + ' of ' + selected.length;
+            const controller = new AbortController();
+            const timer = window.setTimeout(() => controller.abort(), 20000);
+            try {
+                const report = findNegativeRowsFilteringColumns(source.forStore(target.id, true));
+                if (report.negativeRowCount !== target.negativeCount) throw new Error('Count mismatch');
+                const pdf = buildDiscordPdfBlob(report, target.store, report.negativeRows);
+                const content = '**' + getNegativeStockReportTitle() + '**\nStore: ' + target.store
+                    + '\nNegative items: ' + report.negativeRowCount;
+                const form = new FormData();
+                form.append('payload_json', JSON.stringify({ content, allowed_mentions: { parse: [] } }));
+                form.append('files[0]', pdf, getReportFileName(target.store, 'pdf', 'negative'));
+                const result = await sendDiscordFormData(target.url, form, controller.signal);
+                target.status.textContent = result.direct ? 'Unconfirmed · check Discord' : 'Sent';
+            } catch {
+                target.status.textContent = 'Failed · check Discord';
+            } finally {
+                window.clearTimeout(timer);
+            }
+        }
+        batchStatus.textContent = 'Finished. Review each store before retrying.';
+        batchClose.textContent = 'Close';
+        batchClose.disabled = false;
+        batchRunning = false;
+    });
+
     function setMode(mode) {
         currentMode = mode;
+        inventoryRead++;
+        if (locations.length && getCsvToolKey() !== 'inventory') setInventoryLocations([]);
         appShell.dataset.workspace = mode;
         const descriptions = {
             negative: 'Find stock below zero and prepare a recount sheet.',
@@ -4856,11 +5067,16 @@ document.addEventListener('DOMContentLoaded', () => {
     updateWarehouseProgressControls();
 
     function setStoreName(storeName) {
+        if (locations.length && !locations.some(entry => entry.label === storeName)) storeName = '';
         storeInput.value = storeName;
         storeButtons.forEach(button => {
             button.classList.toggle('active', button.dataset.store === storeName);
         });
         syncDiscordStoreSelect(storeName);
+        if (locations.length) {
+            displayInventory();
+            return;
+        }
 
         if (currentMode === 'orderHelper' && storeName && !activeOrderProgressId) {
             const currentLabel = orderSaveLabelInput.value.trim();
@@ -4940,6 +5156,13 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        if (toolKey === 'inventory') {
+            inventoryCache = null;
+            if (locations.length) {
+                storeInput.value = '';
+                setInventoryLocations([]);
+            }
+        }
         csvFilesByTool[toolKey] = file;
         currentFile = file;
         lastReport = null;
@@ -4978,6 +5201,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (toolKey) {
             csvFilesByTool[toolKey] = null;
+            if (toolKey === 'inventory') {
+                inventoryCache = null;
+                if (locations.length) {
+                    storeInput.value = '';
+                    setInventoryLocations([]);
+                }
+            }
         }
         currentFile = null;
         lastReport = null;
@@ -5254,49 +5484,57 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        tableContainer.innerHTML = '<p class="empty-state">Reading CSV...</p>';
+        const file = currentFile;
+        const read = ++inventoryRead;
+        const isCurrent = () => file === currentFile && read === inventoryRead && getCsvToolKey() === 'inventory';
 
-        const reader = new FileReader();
-        reader.onload = (ev) => {
+        function failed(message) {
+            lastReport = null;
+            inventoryCache = null;
+            setInventoryLocations([]);
+            tableContainer.textContent = message;
+            printBtn.disabled = sendDiscordBtn.disabled = true;
+            updateHeader('', file.name, 0, null, currentMode);
+        }
+
+        function showFile() {
             try {
-                const text = ev.target.result;
-                const rows = parseCSV(text);
-                if (!rows.length) {
-                    tableContainer.innerHTML = '<p class="empty-state error">This CSV appears to be empty.</p>';
-                    printBtn.disabled = true;
-                    return;
+                if (inventoryCache.multi) {
+                    setInventoryLocations(inventoryCache.multi.locations(storeNames));
+                    const selected = locations.find(entry => entry.label === storeInput.value);
+                    if (!selected) {
+                        setStoreName(locations.length === 1 ? locations[0].label : '');
+                        return;
+                    }
                 }
+                displayInventory();
+            } catch (error) {
+                failed(error.message);
+            }
+        }
 
-                const report = currentMode === 'allByCategory'
-                    ? findAllRowsByCategory(rows)
-                    : findNegativeRowsFilteringColumns(rows, {
-                        includeSurplus: surplusToggle.checked,
-                        surplusThreshold: getSurplusThreshold()
-                    });
-                lastReport = report;
-                populateCategoryFilter(report);
-
-                renderTable(tableContainer, report, copyNotice, selectedCategory, searchTerm);
-
-                const visibleRowCount = getVisibleRowCount(report);
-                updateHeader(storeInput.value, currentFile.name, visibleRowCount, report.totalRows, report.mode);
-                printBtn.disabled = visibleRowCount === 0;
-                sendDiscordBtn.disabled = visibleRowCount === 0;
-            } catch (err) {
-                console.error(err);
-                tableContainer.innerHTML = '<p class="empty-state error">There was a problem reading this CSV file.</p>';
-                printBtn.disabled = true;
-                sendDiscordBtn.disabled = true;
+        if (inventoryCache?.file === file) {
+            showFile();
+            return;
+        }
+        tableContainer.innerHTML = '<p class="empty-state">Reading CSV...</p>';
+        const reader = new FileReader();
+        reader.onload = event => {
+            if (!isCurrent()) return;
+            try {
+                const rows = parseCSV(event.target.result);
+                if (!rows.length) return failed('This CSV appears to be empty.');
+                const multi = InventoryLocations.parse(rows, getReportStructure(rows[0]));
+                inventoryCache = { file, rows, multi };
+                showFile();
+            } catch (error) {
+                failed(error.message);
             }
         };
-
         reader.onerror = () => {
-            tableContainer.innerHTML = '<p class="empty-state error">The CSV file could not be opened.</p>';
-            printBtn.disabled = true;
-            sendDiscordBtn.disabled = true;
+            if (isCurrent()) failed('The CSV file could not be opened.');
         };
-
-        reader.readAsText(currentFile);
+        reader.readAsText(file);
     }
 
     dropArea.addEventListener('dragover', (e) => {

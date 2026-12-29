@@ -14,7 +14,7 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="stylesheet" href="styles.css?v=2.8">
-    <link rel="stylesheet" href="workspaces.css?v=2.8">
+    <link rel="stylesheet" href="workspaces.css?v=2.9">
     <link rel="stylesheet" href="inventory-barcodes.css?v=3">
 </head>
 <body>
@@ -173,6 +173,47 @@
             </div>
         </div>
 
+        <div id="locationBar" class="location-bar" hidden>
+            <strong id="locationStatus" role="status"></strong>
+            <button type="button" id="compareStores">All Stores</button>
+            <button type="button" id="storeCsv" class="secondary">Download CSV</button>
+            <button type="button" id="negativeBatch">Send All Negative Reports</button>
+        </div>
+
+        <dialog id="locationCompare" class="location-dialog" aria-labelledby="compareTitle">
+            <div class="location-row">
+                <h2 id="compareTitle">All Stores</h2>
+                <button type="button" class="secondary" id="compareClose">Close</button>
+            </div>
+            <div class="location-row">
+                <input type="search" id="compareSearch" aria-label="Search product name or barcode" placeholder="Product name or barcode" autofocus>
+                <label><input type="checkbox" id="compareNegative"> Negative at any store</label>
+                <span>— means no quantity reported</span>
+            </div>
+            <div class="location-grid" tabindex="0">
+                <table aria-label="Quantities by location">
+                    <thead><tr id="compareHead"></tr></thead>
+                    <tbody id="compareRows"></tbody>
+                </table>
+            </div>
+            <div class="location-row">
+                <span id="compareCount" role="status"></span>
+                <button type="button" id="compareBack" class="secondary">Previous</button>
+                <button type="button" id="compareNext">Next</button>
+            </div>
+        </dialog>
+
+        <dialog id="locationBatch" class="location-dialog" aria-labelledby="batchTitle">
+            <h2 id="batchTitle">Review negative reports</h2>
+            <p>Each checked store gets its own PDF through its saved Discord webhook. Only quantities below zero are included. Filters, surplus and manager notes are excluded.</p>
+            <div id="batchTargets"></div>
+            <div class="location-row">
+                <span id="batchStatus" role="status"></span>
+                <button type="button" id="batchClose" class="secondary">Cancel</button>
+                <button type="button" id="batchConfirm">Send selected</button>
+            </div>
+        </dialog>
+
         <div id="reportControlTools" class="report-control-row report-control-tools">
             <div class="field category-filter-field is-hidden" hidden>
                 <label for="categoryFilter">Category</label>
@@ -204,7 +245,7 @@
                     <ol>
                         <li><strong>Log into Lifelong POS:</strong> go to Lifelong POS and sign in.</li>
                         <li><strong>Open Product Reports:</strong> go to Reports, then Product Reports.</li>
-                        <li><strong>Select report settings:</strong> choose Full Inventory Report, then select the store location you want to view.</li>
+                        <li><strong>Select report settings:</strong> choose Full Inventory Report, then select one store or All Stores. For All Stores, pick a store shortcut after uploading or compare locations with All Stores.</li>
                         <li><strong>Generate the report:</strong> click Get Report to load it.</li>
                         <li><strong>Export the CSV:</strong> click Export, then choose CSV.</li>
                         <li><strong>Upload into Syncventory:</strong> open Negative Reporting and drag the CSV into the upload area. Syncventory will process it and generate the negative reporting data.</li>
@@ -658,6 +699,7 @@
 
 <script src="syncventory-settings.js?v=20261201-v2.0-refresh-b"></script>
 <script src="inventory-barcodes.js?v=2"></script>
-<script src="script.js?v=2.5-portrait-inventory"></script>
+<script src="inventory-locations.js?v=1"></script>
+<script src="script.js?v=2.6-locations"></script>
 </body>
 </html>

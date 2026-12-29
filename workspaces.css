@@ -525,3 +525,68 @@
         grid-column: 1 / -1;
     }
 }
+
+@media screen {
+    .location-bar, .location-row, #batchTargets label {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .location-bar, .location-row {
+        margin-top: 14px;
+    }
+    .location-bar {
+        padding: 12px;
+        background: var(--work-accent-soft);
+        border-radius: 12px;
+        color: var(--work-accent-ink);
+    }
+    .location-bar strong, .location-row > :first-child { margin-right: auto; }
+    .location-dialog {
+        border: 1px solid var(--work-line);
+        border-radius: 16px;
+        background: var(--work-surface);
+        color: var(--work-ink);
+        width: min(96vw, 670px);
+        max-height: 92dvh;
+        padding: var(--work-pad);
+        font-size: 14px;
+    }
+    .location-dialog::backdrop { background: rgb(11 19 37 / 60%); }
+    .location-dialog h2, .location-row:first-child { margin-block: 0; }
+    #locationCompare { width: min(96vw, 1480px); }
+    #compareSearch { width: min(100%, 360px); padding: 10px; border-radius: 8px; border: 1px solid var(--work-line); }
+    .location-grid { margin-top: 16px; overflow: auto; max-height: 56dvh; border: 1px solid var(--work-line); }
+    .location-grid table { border-collapse: separate; border-spacing: 0; width: 100%; table-layout: auto; }
+    .location-grid :is(th,td) {
+        font-size: 14px;
+        background: var(--work-surface);
+        color: var(--work-ink);
+        border: none;
+        border-bottom: 1px solid var(--work-line);
+        padding: 10px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+    .location-grid tr > :first-child {
+        position: sticky;
+        left: 0;
+        min-width: min(240px, 42vw);
+        max-width: 320px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-align: left;
+        border-right: 1px solid var(--work-line);
+    }
+    .location-grid th { position: sticky; top: 0; z-index: 2; white-space: nowrap; background: var(--work-inset); }
+    .location-grid th:first-child { z-index: 3; }
+    .location-grid td.negative { color: #981932; background: #ffe1e5; font-weight: 700; }
+    .location-grid small { display: block; font-family: monospace; color: var(--work-muted); }
+    #batchTargets label { padding: 9px 0; border-top: 1px solid var(--work-line); }
+    #batchTargets span { margin-left: auto; font-weight: 600; }
+    #batchTargets input, #compareNegative { width: 18px; height: 18px; vertical-align: middle; }
+}
+@media print {
+    .location-bar, .location-dialog { display: none !important; }
+}

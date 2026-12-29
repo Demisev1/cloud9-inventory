@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'syncventory-';
-const CACHE_NAME = `${CACHE_PREFIX}v4.0-portrait-inventory`;
+const CACHE_NAME = `${CACHE_PREFIX}v4.1-inventory-locations`;
 const APP_SHELL = [
     './',
     './index.html',
@@ -13,6 +13,7 @@ const APP_SHELL = [
     './workspaces.css',
     './script.js',
     './inventory-barcodes.js',
+    './inventory-locations.js',
     './inventory-barcodes.css',
     './cash-reconciliation.html',
     './cash-reconciliation.css',
